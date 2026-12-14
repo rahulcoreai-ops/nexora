@@ -1,0 +1,188 @@
+/* NEXORA Design Tokens — Obsidian / Ivory / Muted Chartreuse + Liquid Glass System */
+
+:root {
+  color-scheme: light dark;
+
+  /* Light theme core tokens */
+  --nx-bg: #f6f7f3;
+  --nx-bg-secondary: #f0f2ed;
+  --nx-surface: #ffffff;
+  --nx-surface-elevated: #ecefe8;
+  --nx-text-primary: #171b17;
+  --nx-text-secondary: #59635b;
+  --nx-border: #dce2d8;
+  --nx-accent: #526b2d;
+  --nx-accent-hover: #405522;
+  --nx-accent-contrast: #f6f7f3;
+
+  /* Derived surface & lighting tokens */
+  --nx-accent-subtle: color-mix(in srgb, var(--nx-accent) 11%, transparent);
+  --nx-accent-glow: color-mix(in srgb, var(--nx-accent) 24%, transparent);
+  --nx-border-strong: color-mix(in srgb, var(--nx-text-primary) 18%, var(--nx-border));
+  --nx-shadow-card: 0 1px 2px color-mix(in srgb, #171b17 6%, transparent),
+    0 16px 36px -18px color-mix(in srgb, #171b17 12%, transparent);
+
+  /* Light Liquid Glass hierarchy */
+  --nx-glass-nav-bg: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(246, 247, 243, 0.72) 55%,
+    rgba(82, 107, 45, 0.08) 100%
+  );
+  --nx-glass-nav-border: rgba(82, 107, 45, 0.22);
+  --nx-glass-nav-shadow: 0 18px 42px -18px rgba(23, 27, 23, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(82, 107, 45, 0.12);
+
+  --nx-glass-shell-bg: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(236, 239, 232, 0.62) 60%,
+    rgba(82, 107, 45, 0.12) 100%
+  );
+  --nx-glass-shell-border: rgba(82, 107, 45, 0.26);
+  --nx-glass-shell-shadow: 0 32px 70px -24px rgba(23, 27, 23, 0.22),
+    0 0 0 1px rgba(255, 255, 255, 0.7) inset,
+    0 -1px 0 rgba(82, 107, 45, 0.22) inset;
+
+  --nx-glass-panel-bg: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(240, 242, 237, 0.74) 100%
+  );
+  --nx-glass-panel-border: rgba(23, 27, 23, 0.12);
+  --nx-glass-panel-shadow: 0 12px 32px -16px rgba(23, 27, 23, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+  --nx-glass-pill-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(236, 239, 232, 0.76) 100%
+  );
+  --nx-glass-pill-border: rgba(23, 27, 23, 0.14);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --nx-bg: #0b0d0c;
+    --nx-bg-secondary: #101411;
+    --nx-surface: #141816;
+    --nx-surface-elevated: #252b27;
+    --nx-text-primary: #f3f5f2;
+    --nx-text-secondary: #a5ada7;
+    --nx-border: #2b332e;
+    --nx-accent: #c7f36b;
+    --nx-accent-hover: #d5f995;
+    --nx-accent-contrast: #0b0d0c;
+
+    --nx-accent-subtle: color-mix(in srgb, var(--nx-accent) 13%, transparent);
+    --nx-accent-glow: rgba(199, 243, 107, 0.32);
+    --nx-border-strong: color-mix(in srgb, var(--nx-text-primary) 16%, var(--nx-border));
+    --nx-shadow-card: 0 2px 6px rgba(0, 0, 0, 0.45),
+      0 24px 54px -22px rgba(0, 0, 0, 0.75);
+
+    /* Dark Liquid Glass hierarchy */
+    --nx-glass-nav-bg: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.085) 0%,
+      rgba(16, 20, 17, 0.74) 48%,
+      rgba(199, 243, 107, 0.08) 100%
+    );
+    --nx-glass-nav-border: rgba(243, 245, 242, 0.16);
+    --nx-glass-nav-shadow: 0 24px 56px -18px rgba(0, 0, 0, 0.78),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      inset 0 -1px 0 rgba(199, 243, 107, 0.16);
+
+    --nx-glass-shell-bg: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.11) 0%,
+      rgba(20, 24, 22, 0.72) 45%,
+      rgba(199, 243, 107, 0.14) 100%
+    );
+    --nx-glass-shell-border: rgba(243, 245, 242, 0.2);
+    --nx-glass-shell-shadow: 0 38px 90px -24px rgba(0, 0, 0, 0.88),
+      0 0 60px -22px rgba(199, 243, 107, 0.28),
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.28),
+      inset 0 -1.5px 0 rgba(199, 243, 107, 0.42);
+
+    --nx-glass-panel-bg: linear-gradient(
+      160deg,
+      rgba(37, 43, 39, 0.62) 0%,
+      rgba(16, 20, 17, 0.78) 100%
+    );
+    --nx-glass-panel-border: rgba(243, 245, 242, 0.13);
+    --nx-glass-panel-shadow: 0 18px 44px -20px rgba(0, 0, 0, 0.7),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+    --nx-glass-pill-bg: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.09) 0%,
+      rgba(20, 24, 22, 0.72) 100%
+    );
+    --nx-glass-pill-border: rgba(243, 245, 242, 0.16);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --nx-bg: #0b0d0c;
+  --nx-bg-secondary: #101411;
+  --nx-surface: #141816;
+  --nx-surface-elevated: #252b27;
+  --nx-text-primary: #f3f5f2;
+  --nx-text-secondary: #a5ada7;
+  --nx-border: #2b332e;
+  --nx-accent: #c7f36b;
+  --nx-accent-hover: #d5f995;
+  --nx-accent-contrast: #0b0d0c;
+
+  --nx-accent-subtle: color-mix(in srgb, var(--nx-accent) 13%, transparent);
+  --nx-accent-glow: rgba(199, 243, 107, 0.32);
+  --nx-border-strong: color-mix(in srgb, var(--nx-text-primary) 16%, var(--nx-border));
+  --nx-shadow-card: 0 2px 6px rgba(0, 0, 0, 0.45),
+    0 24px 54px -22px rgba(0, 0, 0, 0.75);
+
+  --nx-glass-nav-bg: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.085) 0%,
+    rgba(16, 20, 17, 0.74) 48%,
+    rgba(199, 243, 107, 0.08) 100%
+  );
+  --nx-glass-nav-border: rgba(243, 245, 242, 0.16);
+  --nx-glass-nav-shadow: 0 24px 56px -18px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(199, 243, 107, 0.16);
+
+  --nx-glass-shell-bg: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(20, 24, 22, 0.72) 45%,
+    rgba(199, 243, 107, 0.14) 100%
+  );
+  --nx-glass-shell-border: rgba(243, 245, 242, 0.2);
+  --nx-glass-shell-shadow: 0 38px 90px -24px rgba(0, 0, 0, 0.88),
+    0 0 60px -22px rgba(199, 243, 107, 0.28),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1.5px 0 rgba(199, 243, 107, 0.42);
+
+  --nx-glass-panel-bg: linear-gradient(
+    160deg,
+    rgba(37, 43, 39, 0.62) 0%,
+    rgba(16, 20, 17, 0.78) 100%
+  );
+  --nx-glass-panel-border: rgba(243, 245, 242, 0.13);
+  --nx-glass-panel-shadow: 0 18px 44px -20px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+  --nx-glass-pill-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(20, 24, 22, 0.72) 100%
+  );
+  --nx-glass-pill-border: rgba(243, 245, 242, 0.16);
+}

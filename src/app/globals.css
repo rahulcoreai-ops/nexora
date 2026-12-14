@@ -1,0 +1,518 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+@theme inline {
+  --font-sans: "Inter", "Geist", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-heading: "Geist", "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-nx-bg: var(--nx-bg);
+  --color-nx-bg-secondary: var(--nx-bg-secondary);
+  --color-nx-surface: var(--nx-surface);
+  --color-nx-surface-elevated: var(--nx-surface-elevated);
+  --color-nx-text-primary: var(--nx-text-primary);
+  --color-nx-text-secondary: var(--nx-text-secondary);
+  --color-nx-border: var(--nx-border);
+  --color-nx-border-strong: var(--nx-border-strong);
+  --color-nx-accent: var(--nx-accent);
+  --color-nx-accent-hover: var(--nx-accent-hover);
+  --color-nx-accent-contrast: var(--nx-accent-contrast);
+  --color-nx-accent-subtle: var(--nx-accent-subtle);
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5.5rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  html,
+  body {
+    background-color: var(--nx-bg);
+    color: var(--nx-text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: var(--nx-accent);
+    color: var(--nx-accent-contrast);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--nx-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Liquid Glass Hierarchy with Progressive Backdrop-Filter & Reduced-Transparency Fallback */
+.nx-glass,
+.nx-glass-nav,
+.nx-glass-shell,
+.nx-glass-panel,
+.nx-glass-pill {
+  background-color: var(--nx-surface);
+  border: 1px solid var(--nx-border);
+  box-shadow: var(--nx-shadow-card);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .nx-glass-nav {
+    position: relative;
+    background: var(--nx-glass-nav-bg);
+    border-color: var(--nx-glass-nav-border);
+    box-shadow: var(--nx-glass-nav-shadow);
+    backdrop-filter: blur(24px) saturate(175%);
+  }
+
+  .nx-glass-nav::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.28) 0%,
+      transparent 48%,
+      var(--nx-accent-subtle) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .nx-glass-shell {
+    position: relative;
+    background: var(--nx-glass-shell-bg);
+    border-color: var(--nx-glass-shell-border);
+    box-shadow:
+      var(--nx-glass-shell-shadow),
+      6px 8px 0 -1px var(--nx-accent-subtle),
+      9px 11px 0 -1px rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(30px) saturate(180%);
+  }
+
+  .nx-glass-shell::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: linear-gradient(
+      125deg,
+      rgba(255, 255, 255, 0.26) 0%,
+      transparent 30%,
+      transparent 65%,
+      var(--nx-accent-glow) 100%
+    );
+    opacity: 0.72;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .nx-glass-shell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.45) 0%,
+      rgba(255, 255, 255, 0.08) 36%,
+      transparent 58%,
+      var(--nx-accent) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .nx-glass,
+  .nx-glass-panel {
+    background: var(--nx-glass-panel-bg);
+    border-color: var(--nx-glass-panel-border);
+    box-shadow: var(--nx-glass-panel-shadow);
+    backdrop-filter: blur(16px) saturate(145%);
+  }
+
+  .nx-glass-pill {
+    background: var(--nx-glass-pill-bg);
+    border-color: var(--nx-glass-pill-border);
+    backdrop-filter: blur(12px) saturate(135%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .nx-glass,
+  .nx-glass-nav,
+  .nx-glass-shell,
+  .nx-glass-panel,
+  .nx-glass-pill {
+    background: var(--nx-surface);
+    border-color: var(--nx-border-strong);
+    backdrop-filter: none;
+  }
+}
+
+.nx-card-shadow {
+  box-shadow: var(--nx-shadow-card);
+}
+
+.nx-accent-glow {
+  box-shadow: 0 10px 30px -10px var(--nx-accent-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.nx-hero-stage {
+  background-image:
+    radial-gradient(
+      58% 64% at 72% 48%,
+      color-mix(in srgb, var(--nx-accent) 26%, transparent) 0%,
+      color-mix(in srgb, var(--nx-accent) 9%, transparent) 44%,
+      transparent 74%
+    ),
+    radial-gradient(
+      46% 36% at 76% 88%,
+      color-mix(in srgb, var(--nx-accent) 24%, transparent) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      36% 40% at 14% 18%,
+      color-mix(in srgb, var(--nx-accent) 8%, transparent) 0%,
+      transparent 75%
+    );
+}
+
+/* 3D Perspective Stage for Hero Workspace */
+.nx-perspective-stage {
+  perspective: 1250px;
+}
+
+.nx-tilt-3d {
+  transform-origin: 60% 50%;
+  transform-style: preserve-3d;
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .nx-tilt-3d {
+    transform: rotateY(-4deg) rotateX(1.2deg) rotateZ(-0.5deg);
+  }
+}
+
+@media (min-width: 1024px) {
+  .nx-tilt-3d {
+    transform: rotateY(-10.5deg) rotateX(2.6deg) rotateZ(-1.3deg) translateZ(14px);
+  }
+
+  .nx-tilt-3d:hover,
+  .nx-tilt-3d:focus-within {
+    transform: rotateY(-5deg) rotateX(1deg) rotateZ(-0.5deg) translateZ(20px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-tilt-3d,
+  .nx-tilt-3d:hover,
+  .nx-tilt-3d:focus-within {
+    transform: none;
+    transition: none;
+  }
+}
+
+@keyframes nx-caret-blink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0.18;
+  }
+}
+
+.nx-caret {
+  animation: nx-caret-blink 1.05s steps(2, start) infinite;
+  box-shadow: 0 0 8px var(--nx-accent-glow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-caret {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* Adaptive Intelligence 3-layer glass stack animations (transform + opacity only) */
+@keyframes nx-float-back {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes nx-float-mid {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0);
+  }
+}
+
+@keyframes nx-float-front {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes nx-glass-sweep {
+  0% {
+    transform: translateX(-10%) skewX(-18deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.95;
+  }
+  80% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(320%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+.nx-stack-float-back {
+  animation: nx-float-back 5.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.nx-stack-float-mid {
+  animation: nx-float-mid 4.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) -1.1s infinite;
+}
+
+.nx-stack-float-front {
+  animation: nx-float-front 3.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) -2.1s infinite;
+}
+
+.nx-stack-sweep {
+  animation: nx-glass-sweep 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.nx-anim-paused {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-stack-float-back,
+  .nx-stack-float-mid,
+  .nx-stack-float-front,
+  .nx-stack-sweep {
+    animation: none !important;
+  }
+}
+
+/* How NEXORA Works — Liquid Glass Step Cards & Connected Node System */
+.nx-workflow-stage {
+  background-color: var(--nx-bg);
+  background-image:
+    radial-gradient(
+      64% 48% at 50% 82%,
+      color-mix(in srgb, var(--nx-accent) 13%, transparent) 0%,
+      color-mix(in srgb, var(--nx-accent) 4%, transparent) 46%,
+      transparent 76%
+    ),
+    radial-gradient(
+      42% 38% at 15% 60%,
+      color-mix(in srgb, var(--nx-accent) 7%, transparent) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      42% 38% at 88% 58%,
+      color-mix(in srgb, var(--nx-accent) 9%, transparent) 0%,
+      transparent 72%
+    );
+}
+
+.nx-workflow-card {
+  position: relative;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--nx-surface-elevated) 44%, var(--nx-surface)) 0%,
+    color-mix(in srgb, var(--nx-bg-secondary) 84%, transparent) 68%,
+    color-mix(in srgb, var(--nx-accent) 10%, var(--nx-surface)) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--nx-border-strong) 82%, transparent);
+  box-shadow:
+    0 24px 52px -24px rgba(0, 0, 0, 0.52),
+    0 18px 34px -26px var(--nx-accent-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 34%, transparent);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .nx-workflow-card {
+    background: linear-gradient(
+      178deg,
+      rgba(31, 38, 33, 0.56) 0%,
+      rgba(16, 21, 18, 0.78) 64%,
+      rgba(199, 243, 107, 0.085) 100%
+    );
+    backdrop-filter: blur(22px) saturate(155%);
+  }
+
+  :root[data-theme="light"] .nx-workflow-card {
+    background: linear-gradient(
+      178deg,
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(244, 246, 240, 0.78) 68%,
+      rgba(82, 107, 45, 0.09) 100%
+    );
+    border-color: rgba(82, 107, 45, 0.22);
+    box-shadow:
+      0 22px 46px -24px rgba(23, 27, 23, 0.14),
+      0 14px 28px -22px rgba(82, 107, 45, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.96),
+      inset 0 -1px 0 rgba(82, 107, 45, 0.24);
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) .nx-workflow-card {
+      background: linear-gradient(
+        178deg,
+        rgba(255, 255, 255, 0.88) 0%,
+        rgba(244, 246, 240, 0.78) 68%,
+        rgba(82, 107, 45, 0.09) 100%
+      );
+      border-color: rgba(82, 107, 45, 0.22);
+      box-shadow:
+        0 22px 46px -24px rgba(23, 27, 23, 0.14),
+        0 14px 28px -22px rgba(82, 107, 45, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        inset 0 -1px 0 rgba(82, 107, 45, 0.24);
+    }
+  }
+}
+
+.nx-workflow-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.05) 38%,
+    transparent 65%,
+    color-mix(in srgb, var(--nx-accent) 46%, transparent) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.85;
+  transition: opacity 240ms ease;
+}
+
+.nx-workflow-card:hover,
+.nx-workflow-card:focus-within {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--nx-accent) 52%, var(--nx-border-strong));
+  box-shadow:
+    0 28px 60px -24px rgba(0, 0, 0, 0.58),
+    0 20px 38px -22px var(--nx-accent-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 52%, transparent);
+}
+
+.nx-workflow-card:hover::after,
+.nx-workflow-card:focus-within::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-workflow-card,
+  .nx-workflow-card:hover,
+  .nx-workflow-card:focus-within {
+    transform: none;
+    transition: none;
+  }
+}
+
+.nx-workflow-inner {
+  background: color-mix(in srgb, var(--nx-bg-secondary) 78%, var(--nx-surface));
+  border: 1px solid color-mix(in srgb, var(--nx-border-strong) 82%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+:root[data-theme="light"] .nx-workflow-inner {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(23, 27, 23, 0.12);
+  box-shadow:
+    0 6px 18px -12px rgba(23, 27, 23, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.nx-workflow-prompt-input {
+  background: color-mix(in srgb, var(--nx-bg) 82%, var(--nx-surface));
+  border: 1px solid color-mix(in srgb, var(--nx-accent) 56%, var(--nx-border));
+  box-shadow:
+    0 0 24px -10px var(--nx-accent-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 44%, transparent);
+}
+
+:root[data-theme="light"] .nx-workflow-prompt-input {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(82, 107, 45, 0.48);
+  box-shadow:
+    0 8px 20px -12px rgba(82, 107, 45, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+.nx-workflow-after {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--nx-accent) 13%, var(--nx-surface)) 0%,
+    color-mix(in srgb, var(--nx-accent) 5%, var(--nx-bg-secondary)) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--nx-accent) 68%, var(--nx-border));
+  box-shadow:
+    0 10px 26px -14px var(--nx-accent-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.nx-progress-node {
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--nx-accent) 16%, transparent),
+    0 0 18px 2px var(--nx-accent-glow);
+}
