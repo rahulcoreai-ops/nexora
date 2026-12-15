@@ -30,47 +30,10 @@ export function HeroSection() {
   return (
     <section
       id="top"
+      data-river-stage="hero"
       aria-labelledby="hero-heading"
-      className="nx-hero-stage relative overflow-hidden border-b border-nx-border py-10 sm:py-14 lg:flex lg:min-h-[820px] lg:items-center lg:py-20"
+      className="nx-hero-stage relative overflow-hidden border-b border-nx-border/70 py-10 sm:py-14 lg:flex lg:min-h-[820px] lg:items-center lg:py-20"
     >
-      {/* Subtle translucent light ribbons behind workspace (CSS/SVG only, no neon orb) */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 1440 720"
-        fill="none"
-        className="pointer-events-none absolute inset-0 h-full w-full opacity-75"
-        preserveAspectRatio="xMidYMid slice"
-      >
-        <defs>
-          <linearGradient id="nx-ribbon-a" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="var(--nx-accent)" stopOpacity="0" />
-            <stop offset="50%" stopColor="var(--nx-accent)" stopOpacity="0.34" />
-            <stop offset="100%" stopColor="var(--nx-accent)" stopOpacity="0" />
-          </linearGradient>
-          <linearGradient id="nx-ribbon-b" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="var(--nx-accent)" stopOpacity="0" />
-            <stop offset="55%" stopColor="var(--nx-accent)" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="var(--nx-accent)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M-80 650 C 320 560, 560 660, 920 580 C 1180 520, 1340 420, 1520 260"
-          stroke="url(#nx-ribbon-a)"
-          strokeWidth="2.5"
-        />
-        <path
-          d="M420 710 C 680 620, 940 680, 1260 540 C 1380 485, 1460 390, 1540 210"
-          stroke="url(#nx-ribbon-b)"
-          strokeWidth="44"
-          strokeLinecap="round"
-        />
-        <path
-          d="M480 40 C 660 220, 960 140, 1460 360"
-          stroke="url(#nx-ribbon-b)"
-          strokeWidth="1.5"
-        />
-      </svg>
-
       <div className="relative z-10 mx-auto w-full max-w-[1360px] px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-10 xl:gap-14">
           <MotionReveal immediate className="flex flex-col gap-5 lg:col-span-5">

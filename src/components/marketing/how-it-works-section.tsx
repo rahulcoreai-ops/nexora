@@ -9,59 +9,10 @@ export function HowItWorksSection() {
   return (
     <section
       id="how-it-works"
+      data-river-stage="distribution"
       aria-labelledby="how-it-works-heading"
-      className="nx-workflow-stage relative scroll-mt-24 overflow-hidden border-b border-nx-border py-16 sm:py-20 lg:py-24"
+      className="nx-workflow-stage relative scroll-mt-24 overflow-hidden border-b border-nx-border/70 py-16 sm:py-20 lg:py-24"
     >
-      {/* Environmental chartreuse light ribbons along the lower horizon */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 1440 280"
-        fill="none"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-48 w-full sm:h-60"
-      >
-        <defs>
-          <linearGradient id="nx-wf-ribbon-main" x1="0%" y1="50%" x2="100%" y2="50%">
-            <stop offset="0%" stopColor="var(--nx-accent)" stopOpacity="0.22" />
-            <stop offset="22%" stopColor="var(--nx-accent)" stopOpacity="0.82" />
-            <stop offset="52%" stopColor="var(--nx-accent)" stopOpacity="0.28" />
-            <stop offset="84%" stopColor="var(--nx-accent)" stopOpacity="0.92" />
-            <stop offset="100%" stopColor="var(--nx-accent)" stopOpacity="0.38" />
-          </linearGradient>
-          <linearGradient id="nx-wf-ribbon-glow" x1="0%" y1="50%" x2="100%" y2="50%">
-            <stop offset="0%" stopColor="var(--nx-accent)" stopOpacity="0.06" />
-            <stop offset="24%" stopColor="var(--nx-accent)" stopOpacity="0.34" />
-            <stop offset="56%" stopColor="var(--nx-accent)" stopOpacity="0.12" />
-            <stop offset="86%" stopColor="var(--nx-accent)" stopOpacity="0.38" />
-            <stop offset="100%" stopColor="var(--nx-accent)" stopOpacity="0.12" />
-          </linearGradient>
-          <linearGradient id="nx-wf-ribbon-fill" x1="50%" y1="0%" x2="50%" y2="100%">
-            <stop offset="0%" stopColor="var(--nx-accent)" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="var(--nx-accent)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M-40 212 C 180 142, 360 226, 600 198 C 860 168, 1140 154, 1480 232 L 1480 280 L -40 280 Z"
-          fill="url(#nx-wf-ribbon-fill)"
-        />
-        <path
-          d="M-40 212 C 180 142, 360 226, 600 198 C 860 168, 1140 154, 1480 232"
-          stroke="url(#nx-wf-ribbon-glow)"
-          strokeWidth="12"
-        />
-        <path
-          d="M-40 212 C 180 142, 360 226, 600 198 C 860 168, 1140 154, 1480 232"
-          stroke="url(#nx-wf-ribbon-main)"
-          strokeWidth="2.6"
-        />
-        <path
-          d="M680 264 C 980 228, 1220 140, 1490 52"
-          stroke="url(#nx-wf-ribbon-main)"
-          strokeWidth="1.8"
-          strokeOpacity="0.65"
-        />
-      </svg>
-
       <div className="relative z-10 mx-auto w-full max-w-[1360px] px-4 sm:px-6 lg:px-8">
         <MotionReveal className="flex flex-col gap-8 lg:gap-9">
           {/* Header Row — left editorial title + right consented-context pill */}

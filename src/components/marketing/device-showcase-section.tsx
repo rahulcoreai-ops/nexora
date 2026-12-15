@@ -26,8 +26,9 @@ export function DeviceShowcaseSection() {
   return (
     <section
       id="devices"
+      data-river-stage="application"
       aria-labelledby="devices-heading"
-      className="border-b border-nx-border py-14 sm:py-20"
+      className="border-b border-nx-border/70 py-14 sm:py-20"
     >
       <Container>
         <MotionReveal className="space-y-8">
@@ -87,7 +88,7 @@ export function DeviceShowcaseSection() {
                     Sidebar + Multi-Column Canvas
                   </span>
                 </div>
-                <div className="nx-hero-stage overflow-x-auto rounded-3xl border border-nx-border-strong p-3 sm:p-5">
+                <div className="overflow-x-auto rounded-3xl border border-nx-border-strong bg-nx-bg-secondary/45 p-3 sm:p-5">
                   <div className="min-w-[640px] lg:min-w-0">
                     <NexoraWorkspacePreview mode="desktop" interactive={false} />
                   </div>
@@ -109,7 +110,7 @@ export function DeviceShowcaseSection() {
                     Top Strip Nav + Reflowed Grid
                   </span>
                 </div>
-                <div className="nx-hero-stage overflow-x-auto rounded-3xl border border-nx-border-strong p-3 sm:p-4">
+                <div className="overflow-x-auto rounded-3xl border border-nx-border-strong bg-nx-bg-secondary/45 p-3 sm:p-4">
                   <div className="min-w-[460px] sm:min-w-0">
                     <NexoraWorkspacePreview mode="tablet" interactive={false} />
                   </div>
@@ -131,7 +132,7 @@ export function DeviceShowcaseSection() {
                     Single-Column + 2-Up Task Chips
                   </span>
                 </div>
-                <div className="nx-hero-stage mx-auto w-full max-w-[390px] rounded-[2rem] border-2 border-nx-border-strong p-3">
+                <div className="mx-auto w-full max-w-[390px] rounded-[2rem] border-2 border-nx-border-strong bg-nx-bg-secondary/45 p-3">
                   <NexoraWorkspacePreview mode="mobile" interactive={false} />
                 </div>
               </div>

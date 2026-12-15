@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useReducedMotion } from "motion/react";
 import { NexoraMark } from "@/components/brand/nexora-mark";
 import { AdaptiveIntelligenceVisual } from "@/components/marketing/adaptive-intelligence-visual";
+import { dispatchRiverPulse } from "@/components/river/river-pulse";
 import {
   HERO_PROMPT_SCENARIOS,
   PROCESSING_STAGES,
@@ -114,6 +115,12 @@ export function NexoraWorkspacePreview({
     reducedMotion: prefersReducedMotion,
     paused: isPaused,
   });
+
+  useEffect(() => {
+    if (interactive && phase === "structuring") {
+      dispatchRiverPulse("hero", 0.65);
+    }
+  }, [interactive, phase]);
 
   const showSidebar = mode === "desktop" || mode === "responsive";
   const sidebarVisibilityClass =

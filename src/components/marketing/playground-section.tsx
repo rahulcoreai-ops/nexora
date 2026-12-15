@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { MotionReveal } from "@/components/motion/reveal";
+import { dispatchRiverPulse } from "@/components/river/river-pulse";
 import { AnimatedIcon } from "@/components/ui/animated-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,13 +36,15 @@ export function PlaygroundSection() {
         ? prev.filter((item) => item !== currentKey)
         : [...prev, currentKey],
     );
+    dispatchRiverPulse("experimentation", 0.9);
   };
 
   return (
     <section
       id="playground"
+      data-river-stage="experimentation"
       aria-labelledby="playground-heading"
-      className="border-b border-nx-border bg-nx-bg-secondary/60 py-14 sm:py-20"
+      className="border-b border-nx-border/70 bg-nx-bg-secondary/28 py-14 sm:py-20"
     >
       <Container>
         <MotionReveal className="space-y-8">

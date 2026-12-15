@@ -11,8 +11,9 @@ export function PricingSection() {
   return (
     <section
       id="pricing"
+      data-river-stage="clarity"
       aria-labelledby="pricing-heading"
-      className="border-b border-nx-border bg-nx-bg-secondary/60 py-14 sm:py-20"
+      className="border-b border-nx-border/70 bg-nx-bg-secondary/55 py-14 sm:py-20"
     >
       <Container>
         <MotionReveal className="space-y-8">

@@ -91,8 +91,9 @@ export function WorkspaceShowcaseSection() {
   return (
     <section
       id="workspace"
+      data-river-stage="application"
       aria-labelledby="workspace-heading"
-      className="border-b border-nx-border bg-nx-bg-secondary/60 py-14 sm:py-20"
+      className="border-b border-nx-border/70 bg-nx-bg-secondary/28 py-14 sm:py-20"
     >
       <Container>
         <MotionReveal className="space-y-8">

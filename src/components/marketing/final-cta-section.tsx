@@ -8,14 +8,15 @@ export function FinalCtaSection() {
   return (
     <section
       id="get-started"
+      data-river-stage="continuation"
       aria-labelledby="final-cta-heading"
-      className="border-b border-nx-border py-14 sm:py-20"
+      className="border-b border-nx-border/70 py-14 sm:py-20"
     >
       <Container>
         <MotionReveal>
           <Card
             variant="elevated"
-            className="nx-glass-panel nx-hero-stage flex flex-col items-start justify-between gap-6 p-6 sm:p-10 lg:flex-row lg:items-center"
+            className="nx-glass-panel flex flex-col items-start justify-between gap-6 p-6 sm:p-10 lg:flex-row lg:items-center"
           >
             <SectionHeading
               id="final-cta-heading"

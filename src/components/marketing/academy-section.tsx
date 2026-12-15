@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { MotionReveal } from "@/components/motion/reveal";
+import { dispatchRiverPulse } from "@/components/river/river-pulse";
 import { AnimatedIcon } from "@/components/ui/animated-icon";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -20,8 +21,9 @@ export function AcademySection() {
   return (
     <section
       id="academy"
+      data-river-stage="application"
       aria-labelledby="academy-heading"
-      className="border-b border-nx-border py-14 sm:py-20"
+      className="border-b border-nx-border/70 py-14 sm:py-20"
     >
       <Container>
         <MotionReveal className="space-y-8">
@@ -53,7 +55,10 @@ export function AcademySection() {
                   type="button"
                   aria-selected={selected}
                   aria-controls={`academy-panel-${tier.id}`}
-                  onClick={() => setSelectedTierId(tier.id)}
+                  onClick={() => {
+                    setSelectedTierId(tier.id);
+                    dispatchRiverPulse("application", 0.65);
+                  }}
                   className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors ${
                     selected
                       ? "border-nx-accent bg-nx-accent text-nx-accent-contrast"

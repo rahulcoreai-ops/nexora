@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { MotionReveal } from "@/components/motion/reveal";
+import { dispatchRiverPulse } from "@/components/river/river-pulse";
 import { AnimatedIcon, type AnimatedIconName } from "@/components/ui/animated-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -81,13 +82,15 @@ export function AdaptiveIntelligenceSection() {
       ...prev,
       [activeScope.id]: !prev[activeScope.id],
     }));
+    dispatchRiverPulse("convergence", 0.78);
   };
 
   return (
     <section
       id="adaptive-intelligence"
+      data-river-stage="convergence"
       aria-labelledby="adaptive-heading"
-      className="border-b border-nx-border py-14 sm:py-20"
+      className="border-b border-nx-border/70 py-14 sm:py-20"
     >
       <Container>
         <MotionReveal className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">

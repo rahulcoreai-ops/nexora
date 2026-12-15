@@ -117,7 +117,7 @@ export function AdaptiveIntelligenceVisual({
           }`}
         >
           <div
-            className={`relative h-10 overflow-hidden rounded-xl border backdrop-blur-sm transition-[border-color,box-shadow,transform,background-color] duration-500 motion-reduce:transition-none ${
+            className={`relative h-10 overflow-hidden rounded-xl border transition-[border-color,box-shadow,transform,background-color] duration-500 motion-reduce:transition-none ${
               midHighlight
                 ? "border-nx-accent/65 bg-nx-surface-elevated/85"
                 : "border-nx-border-strong bg-nx-surface-elevated/72"
@@ -144,7 +144,7 @@ export function AdaptiveIntelligenceVisual({
           }`}
         >
           <div
-            className={`relative h-10 overflow-hidden rounded-xl border backdrop-blur-sm transition-[border-color,box-shadow,transform,background-color] duration-500 motion-reduce:transition-none ${
+            className={`relative h-10 overflow-hidden rounded-xl border transition-[border-color,box-shadow,transform,background-color] duration-500 motion-reduce:transition-none ${
               isCompleted
                 ? "border-nx-accent/75 bg-nx-surface/92"
                 : frontHighlight

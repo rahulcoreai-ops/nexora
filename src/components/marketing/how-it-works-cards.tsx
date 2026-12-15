@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { dispatchRiverPulse } from "@/components/river/river-pulse";
 import { AnimatedIcon, type AnimatedIconName } from "@/components/ui/animated-icon";
 
 interface StepCardShellProps {
@@ -279,7 +280,10 @@ export function HowItWorksCards() {
 
             <button
               type="button"
-              onClick={() => setDemoExecuted((prev) => !prev)}
+              onClick={() => {
+                setDemoExecuted((prev) => !prev);
+                dispatchRiverPulse("distribution", 0.95);
+              }}
               aria-pressed={demoExecuted}
               aria-label="Execute workflow demonstration (preview only)"
               className="nx-accent-glow mt-2 flex min-h-10 w-full items-center justify-between rounded-xl bg-nx-accent px-3.5 py-2 text-xs font-semibold text-nx-accent-contrast transition-[background-color,transform] duration-200 hover:bg-nx-accent-hover active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nx-accent motion-reduce:transition-none"

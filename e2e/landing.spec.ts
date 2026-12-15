@@ -11,16 +11,40 @@ const REQUIRED_VIEWPORTS = [
 ] as const;
 
 test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
-  test("renders reference-proportioned Navbar (88-92%), 3D Hero workspace, and natural typing simulation", async ({
+  test("renders reference-proportioned Navbar (88-92%), 3D Hero workspace, River particle canvas, and natural typing simulation", async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
+    const consoleWarnings: string[] = [];
     page.on("console", (msg) => {
-      if (msg.type() === "error") consoleErrors.push(msg.text());
+      const text = msg.text();
+      if (msg.type() === "error") consoleErrors.push(text);
+      if (
+        msg.type() === "warning" &&
+        !text.includes("GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels")
+      ) {
+        consoleWarnings.push(text);
+      }
     });
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
+
+    const riverCanvas = page.getByTestId("river-of-intelligence-canvas");
+    await expect(riverCanvas).toBeVisible();
+    await expect(riverCanvas).toHaveAttribute("aria-hidden", "true");
+    await expect(riverCanvas).toHaveAttribute("data-river-mode", "animated");
+    await expect(riverCanvas).toHaveAttribute("data-motion-state", "READING_IDLE");
+    await expect(riverCanvas).toHaveCSS("pointer-events", "none");
+
+    // Verify attention-aware scroll transition & pointer wake do not hijack native scroll
+    await page.evaluate(() => window.scrollBy({ top: 380, behavior: "instant" }));
+    await expect
+      .poll(() => riverCanvas.getAttribute("data-motion-state"), { timeout: 1500 })
+      .toMatch(/ACTIVE_SCROLL|SECTION_TRANSITION/);
+    await page.mouse.move(620, 420);
+    await page.mouse.move(740, 480, { steps: 6 });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
 
     await expect(
       page.getByRole("heading", { level: 1, name: /work with ai\. grow with ai\./i }),
@@ -121,6 +145,7 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     await expect(devicesSection.getByTestId("workspace-preview-mobile")).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
+    expect(consoleWarnings).toEqual([]);
   });
 
   test("executes lag-free radial theme reveal in both directions with toggle origin and safe rapid clicks", async ({
@@ -128,6 +153,16 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
+
+    await expect
+      .poll(
+        () =>
+          page
+            .getByTestId("river-of-intelligence-canvas")
+            .getAttribute("data-river-engine"),
+        { timeout: 6000 },
+      )
+      .toMatch(/r3f-webgl|canvas-2d/);
 
     const toggle = page.getByRole("button", { name: /switch to (dark|light) theme/i });
     await expect(toggle).toBeVisible();
@@ -143,6 +178,9 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
 
     await toggle.click();
 
+    const overlay = page.getByTestId("theme-transition-overlay");
+    await expect(overlay).toBeVisible();
+
     // Theme attribute updates immediately without 250ms snapshot delay
     const immediateCheck = await page.evaluate(() => ({
       method: document.documentElement.dataset.themeTransitionMethod,
@@ -153,8 +191,6 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     expect(immediateCheck.origin).toBe(`${expectedX},${expectedY}`);
     expect(immediateCheck.theme).not.toBe(initialTheme);
 
-    const overlay = page.getByTestId("theme-transition-overlay");
-    await expect(overlay).toBeVisible();
     await expect(overlay).toBeHidden({ timeout: 1500 });
 
     // Toggle back to initial theme smoothly
@@ -235,6 +271,16 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
 
+    await expect
+      .poll(
+        () =>
+          page
+            .getByTestId("river-of-intelligence-canvas")
+            .getAttribute("data-river-engine"),
+        { timeout: 6000 },
+      )
+      .toMatch(/r3f-webgl|canvas-2d/);
+
     const masterTab = page.getByRole("tab", { name: /master/i });
     await masterTab.click();
     await expect(masterTab).toHaveAttribute("aria-selected", "true");
@@ -290,6 +336,11 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     );
     await expect(heroWorkspace).toHaveCSS("transform", "none");
 
+    const riverCanvas = page.getByTestId("river-of-intelligence-canvas");
+    await expect(riverCanvas).toBeVisible();
+    await expect(riverCanvas).toHaveAttribute("data-river-mode", "reduced-static");
+    await expect(riverCanvas).toHaveAttribute("data-motion-state", "REDUCED_MOTION");
+
     await page
       .getByRole("button", { name: /switch to (dark|light) theme/i })
       .click();
@@ -297,6 +348,153 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
       () => document.documentElement.dataset.themeTransitionMethod,
     );
     expect(method).toBe("instant");
+
+    await context.close();
+  });
+
+  test("upgrades production River to R3F WebGL cleanly, supports ?river=2d toggle, and falls back when WebGL is unavailable", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    page.on("console", (msg) => {
+      const text = msg.text();
+      if (msg.type() === "error") errors.push(text);
+      if (
+        msg.type() === "warning" &&
+        !text.includes("GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels")
+      ) {
+        warnings.push(text);
+      }
+    });
+
+    await page.goto("/");
+    const riverHost = page.getByTestId("river-of-intelligence-canvas");
+    await expect(riverHost).toBeVisible();
+    await expect
+      .poll(() => riverHost.getAttribute("data-river-engine"), {
+        timeout: 6000,
+      })
+      .toMatch(/r3f-webgl|canvas-2d/);
+
+    const engine = await riverHost.getAttribute("data-river-engine");
+    if (engine === "r3f-webgl") {
+      await expect(riverHost.locator("canvas")).toHaveCount(1);
+    }
+
+    // Explicit ?river=2d baseline parity toggle
+    await page.goto("/?river=2d");
+    const river2d = page.getByTestId("river-of-intelligence-canvas");
+    await expect(river2d).toBeVisible();
+    const tag2d = await river2d.evaluate((el) => el.tagName.toLowerCase());
+    expect(tag2d).toBe("canvas");
+
+    // Simulate unavailable WebGL context and verify seamless Canvas 2D fallback
+    const noWebglCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    });
+    await noWebglCtx.addInitScript(() => {
+      const origGetContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (
+        this: HTMLCanvasElement,
+        type: string,
+        ...args: unknown[]
+      ) {
+        if (type === "webgl2" || type === "webgl" || type === "experimental-webgl") {
+          return null;
+        }
+        return origGetContext.apply(this, [type, ...(args as [])] as never);
+      } as typeof HTMLCanvasElement.prototype.getContext;
+    });
+    const noWebglPage = await noWebglCtx.newPage();
+    await noWebglPage.goto("/");
+    await expect
+      .poll(
+        () =>
+          noWebglPage
+            .getByTestId("river-of-intelligence-canvas")
+            .evaluate((el) => el.tagName.toLowerCase()),
+        { timeout: 6000 },
+      )
+      .toBe("canvas");
+
+    expect(errors).toEqual([]);
+    expect(warnings).toEqual([]);
+    await noWebglCtx.close();
+    await context.close();
+  });
+
+  test("executes Phase 3.4 Globe-to-River lifecycle smoothly, handles reload/rapid scroll without duplicate canvases or scroll traps", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    });
+    const page = await context.newPage();
+
+    await page.addInitScript(() => {
+      (window as unknown as { __lcHistory: string[] }).__lcHistory = [];
+      const obs = new MutationObserver(() => {
+        const el = document.querySelector('[data-testid="river-of-intelligence-canvas"]');
+        const lc = el?.getAttribute("data-river-lifecycle");
+        const hist = (window as unknown as { __lcHistory: string[] }).__lcHistory;
+        if (lc && hist[hist.length - 1] !== lc) {
+          hist.push(lc);
+        }
+      });
+      document.addEventListener("DOMContentLoaded", () => {
+        obs.observe(document.body, {
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["data-river-lifecycle"],
+        });
+      });
+    });
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const riverHost = page.getByTestId("river-of-intelligence-canvas");
+    await expect(riverHost).toBeVisible();
+
+    await expect
+      .poll(() => riverHost.getAttribute("data-river-lifecycle"), {
+        timeout: 8000,
+      })
+      .toBe("RIVER_ACTIVE");
+
+    const history = await page.evaluate(
+      () => (window as unknown as { __lcHistory: string[] }).__lcHistory,
+    );
+    expect(history[history.length - 1]).toBe("RIVER_ACTIVE");
+    expect(
+      history.some((s) =>
+        ["GLOBE_FORMING", "GLOBE_ACTIVE", "READY_TO_MORPH", "MORPHING_TO_RIVER"].includes(
+          s,
+        ),
+      ),
+    ).toBe(true);
+
+    // Verify internal anchor navigation keeps RIVER_ACTIVE without replaying Globe
+    await page.locator('header nav a[href="#pricing"]').click();
+    await expect(page.locator("#pricing")).toBeInViewport();
+    await expect(riverHost).toHaveAttribute("data-river-lifecycle", "RIVER_ACTIVE");
+    await expect(riverHost.locator("canvas")).toHaveCount(1);
+
+    // Verify page reload creates no duplicate renderers and rapid scroll accelerates cleanly without trap
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(riverHost).toBeVisible();
+    await page.evaluate(() => window.scrollTo({ top: 960, behavior: "instant" }));
+    await expect
+      .poll(() => riverHost.getAttribute("data-river-lifecycle"), {
+        timeout: 6000,
+      })
+      .toBe("RIVER_ACTIVE");
+    const scrolledY = await page.evaluate(() => window.scrollY);
+    expect(scrolledY).toBeGreaterThanOrEqual(900);
+    await expect(riverHost.locator("canvas")).toHaveCount(1);
 
     await context.close();
   });

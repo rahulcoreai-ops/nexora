@@ -4,7 +4,7 @@ import { Container } from "@/components/ui/container";
 
 export function SiteFooter() {
   return (
-    <footer className="bg-nx-bg-secondary py-12">
+    <footer className="relative z-10 bg-nx-bg-secondary py-12">
       <Container>
         <div className="grid grid-cols-1 gap-8 border-b border-nx-border pb-10 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3">
