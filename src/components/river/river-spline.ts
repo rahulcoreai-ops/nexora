@@ -204,23 +204,22 @@ export function evaluateTrunkCenterX(
     weightedX += RIVER_STAGE_CONFIGS[i].centerX * weights[i];
   }
 
-  // On mobile, hold tighter to screen center across Hero so text and card stay balanced
+  // On mobile, preserve graceful S-curve flow across Hero while balancing text & workspace preview
   if (tier === "mobile") {
-    weightedX = 0.5 + (weightedX - 0.5) * 0.28;
+    weightedX = 0.5 + (weightedX - 0.5) * 0.62;
   } else if (tier === "tablet") {
-    weightedX = 0.5 + (weightedX - 0.5) * 0.65;
+    weightedX = 0.5 + (weightedX - 0.5) * 0.68;
   }
 
   // Reference-matched organic sweep across Hero:
-  // Enters top-left (~0.16), arcs beneath headline toward Hero workspace lower edge (~0.62),
-  // then returns smoothly to ~0.50 right above How NEXORA Works card nodes.
-  // On mobile, gently tracks the right edge of Hero copy before centering for the timeline.
+  // Enters upper/left arc, sweeps behind Hero, and converges cleanly toward How NEXORA Works.
   const heroProgress = clamp01(
     (y - heroBand.yStart) / Math.max(0.02, heroBand.yEnd - heroBand.yStart),
   );
   const heroSweep =
     tier === "mobile"
-      ? Math.sin((1 - heroProgress) * Math.PI * 0.65) * 0.14
+      ? -Math.cos(heroProgress * Math.PI) * 0.14 +
+        Math.sin(heroProgress * Math.PI) * 0.08
       : tier === "tablet"
         ? -Math.cos(heroProgress * Math.PI) * 0.16 +
           Math.sin(heroProgress * Math.PI) * 0.06
@@ -228,9 +227,9 @@ export function evaluateTrunkCenterX(
           Math.sin(heroProgress * Math.PI) * 0.07;
   const heroEnvelope = 1 - smoothstep(heroBand.yEnd - 0.03, heroBand.yEnd + 0.07, y);
 
-  // Subtle braided S-curve through middle funnel (Adaptive -> Workspace -> Academy -> Playground)
+  // Braided S-curve through middle funnel (Adaptive -> Workspace -> Academy -> Playground)
   const midMeander =
-    Math.sin(y * Math.PI * 3.5) * (tier === "mobile" ? 0.012 : 0.038);
+    Math.sin(y * Math.PI * 3.5) * (tier === "mobile" ? 0.055 : 0.038);
 
   return clamp01(weightedX + heroSweep * heroEnvelope + midMeander);
 }
@@ -251,15 +250,27 @@ function evaluateBranchOffset(
   const safeTime = Number.isFinite(timeSec) ? timeSec : 0;
 
   if (tier === "mobile") {
-    // Strictly one centered vertical streamline with negligible laminar shimmer
-    const subtleWave = Math.sin(y * 10 + safeTime * 0.7 + safeSlot) * 0.006;
+    // Organic mobile braided ribbons: slot 0 anchors main trunk while slots 1..3 weave gracefully around it
     const distBand = getBandForStage(bands, "distribution");
+    const appBand = getBandForStage(bands, "application");
+    const expBand = getBandForStage(bands, "experimentation");
     const clarityBand = getBandForStage(bands, "clarity");
+    const contBand = getBandForStage(bands, "continuation");
+
     const clarityDamp =
       1 - 0.85 * stageBellWeight(y, clarityBand.yStart, clarityBand.yEnd, 0.03);
-    const distCalm =
-      1 - 0.4 * stageBellWeight(y, distBand.yStart, distBand.yEnd, 0.03);
-    return subtleWave * clarityDamp * distCalm;
+    const braidWeights = [0.0, -0.105, 0.105, 0.045] as const;
+    const braidEnvelope =
+      0.32 +
+      0.55 * stageBellWeight(y, distBand.yStart, distBand.yEnd, 0.05) +
+      0.45 * stageBellWeight(y, appBand.yStart, appBand.yEnd, 0.05) +
+      0.65 * stageBellWeight(y, expBand.yStart, expBand.yEnd, 0.05) +
+      0.75 * smoothstep(contBand.yStart, contBand.yEnd, y);
+
+    const dynamicWave =
+      Math.sin(y * 12 + safeTime * 0.85 + safeSlot * 1.57) * 0.028;
+    const slotBase = braidWeights[safeSlot] * braidEnvelope;
+    return (slotBase + dynamicWave) * clarityDamp;
   }
 
   const distBand = getBandForStage(bands, "distribution");
@@ -370,7 +381,7 @@ export function evaluateFieldProfile(
   opacityMultiplier *= bottomFade;
 
   if (tier === "mobile") {
-    flowWidth *= 0.25;
+    flowWidth *= 0.7;
     pointerInfluence = 0;
   } else if (tier === "tablet") {
     flowWidth *= 0.72;

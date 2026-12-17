@@ -19,6 +19,7 @@ export interface RiverScene3DProps {
   tier: RiverViewportTier;
   themeMode: RiverThemeMode;
   onRegisterInvalidate: (fn: () => void) => void;
+  onFirstVisibleFrame?: () => void;
   onPerformanceDecline?: () => void;
   onFrameMetrics?: (jsUpdateMs: number, particleCount: number) => void;
 }
@@ -31,6 +32,7 @@ export function RiverScene3D({
   tier,
   themeMode,
   onRegisterInvalidate,
+  onFirstVisibleFrame,
   onPerformanceDecline,
   onFrameMetrics,
 }: RiverScene3DProps) {
@@ -78,6 +80,7 @@ export function RiverScene3D({
         quality={quality}
         tier={tier}
         themeMode={themeMode}
+        onFirstVisibleFrame={onFirstVisibleFrame}
         onFrameMetrics={onFrameMetrics}
       />
     </>

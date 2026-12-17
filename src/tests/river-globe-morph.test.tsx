@@ -1,6 +1,9 @@
+import { render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import {
+  RIVER_GLOBE_TIER_PROFILES,
   computeGlobePoint,
   populateGlobeAttributes,
 } from "@/components/river/r3f/river-globe-geometry";
@@ -9,6 +12,10 @@ import {
   disposeRiverGpuResources,
 } from "@/components/river/r3f/river-gpu-resources";
 import { RIVER_VERTEX_SHADER } from "@/components/river/r3f/river-shaders";
+import {
+  evaluateFieldProfile,
+  sampleRiverPoint,
+} from "@/components/river/river-spline";
 import {
   DEFAULT_RIVER_LOADING_CONFIG,
   createRiverLoadingState,
@@ -22,6 +29,7 @@ import {
   hasSpaIntroCompleted,
   resetSpaIntroCompletionForTests,
 } from "@/components/river/river-provider";
+import { RiverRenderer } from "@/components/river/river-renderer";
 
 function fullReadySignals(overrides: Partial<RiverCriticalReadinessSignals> = {}): RiverCriticalReadinessSignals {
   return {
@@ -247,5 +255,101 @@ describe("Phase 3.4: Intelligent Particle Globe -> River Morph", () => {
     const completed = createRiverLoadingState({ startCompleted: true });
     expect(completed.lifecycle).toBe("RIVER_ACTIVE");
     expect(completed.morphProgress).toBe(1);
+  });
+
+  it("renders immediate SSR static SVG Particle Globe bootstrap with zero blank render and non-zero initial WebGL formation alpha", () => {
+    const ssrHtml = renderToString(<RiverRenderer />);
+    expect(ssrHtml).toContain('data-testid="river-of-intelligence-canvas"');
+    expect(ssrHtml).toContain('data-river-engine="ssr-globe-bootstrap"');
+    expect(ssrHtml).toContain("<circle");
+
+    render(<RiverRenderer />);
+    const host = screen.getByTestId("river-of-intelligence-canvas");
+    expect(host).toBeDefined();
+    expect(host.querySelectorAll("circle").length).toBeGreaterThan(100);
+
+    const forming = createRiverLoadingState({ nowMs: 0 });
+    expect(forming.formationProgress).toBeGreaterThanOrEqual(0.24);
+    stepRiverLoadingState(forming, {
+      nowMs: 16,
+      dtSec: 0.016,
+      signals: fullReadySignals(),
+      scrollY: 0,
+      isHidden: false,
+      prefersReducedMotion: false,
+    });
+    expect(forming.lifecycle).toBe("GLOBE_FORMING");
+    expect(forming.formationProgress).toBeGreaterThanOrEqual(0.36);
+  });
+
+  it("Phase 3.6: enforces unoccluded desktop Globe geometry, coherent early shader formation, and dense SSR SVG silhouette", () => {
+    const host = render(<RiverRenderer />).container;
+    const desktopSvg = host.querySelector('svg[viewBox="0 0 1440 900"]');
+    expect(desktopSvg).not.toBeNull();
+
+    const circles = Array.from(desktopSvg?.querySelectorAll("circle") ?? []).filter(
+      (el) => !el.getAttribute("fill")?.startsWith("url("),
+    );
+    expect(circles.length).toBeGreaterThanOrEqual(450);
+
+    // Verify circles distribute symmetrically around the unoccluded pocket left of Workspace (x < 669px)
+    const xs = circles.map((c) => Number(c.getAttribute("cx")));
+    const meanX = xs.reduce((a, b) => a + b, 0) / xs.length;
+    const maxRightX = Math.max(...xs);
+    expect(meanX).toBeGreaterThan(480);
+    expect(meanX).toBeLessThan(565);
+    expect(maxRightX).toBeLessThan(670);
+
+    // Verify shader maintains >= 0.76 sphere coherence on initial GLOBE_FORMING frames
+    expect(RIVER_VERTEX_SHADER).toContain("mix(0.76, 1.0, formEase)");
+    expect(RIVER_GLOBE_TIER_PROFILES.desktop.centerWorldX).toBeLessThan(-1.8);
+    expect(RIVER_GLOBE_TIER_PROFILES.desktop.centerWorldY).toBeGreaterThan(2.0);
+  });
+
+  it("Phase 3.7: restores observable Globe rotation & breathing, mobile SVG silhouette density, and braided mobile River spread", () => {
+    // 1. Mobile SSR SVG Globe renders a recognizable high-density silhouette
+    const host = render(<RiverRenderer />).container;
+    const mobileSvg = host.querySelector('svg[viewBox="0 0 390 844"]');
+    expect(mobileSvg).not.toBeNull();
+    const mobDots = Array.from(mobileSvg?.querySelectorAll("circle") ?? []).filter(
+      (el) => !el.getAttribute("fill")?.startsWith("url("),
+    );
+    expect(mobDots.length).toBeGreaterThanOrEqual(260);
+    expect(RIVER_GLOBE_TIER_PROFILES.mobile.globeAlphaScale).toBeGreaterThanOrEqual(0.72);
+
+    // 2. Globe accumulates clear angular rotation & pulse across active hold frames
+    const state = createRiverLoadingState({ nowMs: 0 });
+    stepRiverLoadingState(state, {
+      nowMs: 16,
+      dtSec: 0.016,
+      signals: fullReadySignals(),
+      scrollY: 0,
+      isHidden: false,
+      prefersReducedMotion: false,
+    });
+    expect(state.lifecycle).toBe("GLOBE_FORMING");
+    const rotStart = state.globeRotationRad;
+    const pulseStart = state.globePulseRad;
+
+    for (let i = 0; i < 45; i += 1) {
+      stepRiverLoadingState(state, {
+        nowMs: 32 + i * 32,
+        dtSec: 0.032,
+        signals: fullReadySignals(),
+        scrollY: 0,
+        isHidden: false,
+        prefersReducedMotion: false,
+      });
+    }
+    expect(state.globeRotationRad - rotStart).toBeGreaterThan(0.75);
+    expect(state.globePulseRad - pulseStart).toBeGreaterThan(2.0);
+    expect(RIVER_VERTEX_SHADER).toContain("layerSpinRate");
+
+    // 3. Mobile River preserves organic braided width instead of collapsing to a narrow vertical line
+    const mobDistProfile = evaluateFieldProfile(0.22, "mobile", "dark");
+    expect(mobDistProfile.flowWidth).toBeGreaterThan(0.35);
+    const mobSlots = [0, 1, 2, 3].map((slot) => sampleRiverPoint(0.22, slot, "mobile", 1.2, "dark").x);
+    const mobSpan = Math.max(...mobSlots) - Math.min(...mobSlots);
+    expect(mobSpan).toBeGreaterThan(0.14);
   });
 });

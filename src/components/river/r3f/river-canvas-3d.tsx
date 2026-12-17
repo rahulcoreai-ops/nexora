@@ -58,6 +58,8 @@ export interface RiverCanvas3DProps {
   forcedDpr?: 1 | 1.25 | 1.5;
   startCompleted?: boolean;
   onIntroComplete?: () => void;
+  onFirstVisibleFrame?: () => void;
+  onCanvasMountChange?: (mounted: boolean) => void;
   onFallbackRequired?: (reason: string) => void;
   onMotionStateChange?: (stateId: RiverMotionStateId) => void;
   onLifecycleChange?: (lifecycle: RiverLifecycleStateId) => void;
@@ -69,6 +71,8 @@ export default function RiverCanvas3D({
   forcedDpr,
   startCompleted = false,
   onIntroComplete,
+  onFirstVisibleFrame,
+  onCanvasMountChange,
   onFallbackRequired,
   onMotionStateChange,
   onLifecycleChange,
@@ -83,8 +87,7 @@ export default function RiverCanvas3D({
   const [quality, setQuality] = useState<River3DQualityPreset["id"]>(() => {
     if (typeof window === "undefined") return initialQuality;
     const t = resolveViewportTier(window.innerWidth);
-    if (t === "mobile") return "low";
-    if (t === "tablet") return "medium";
+    if (t === "mobile" || t === "tablet") return "medium";
     return initialQuality;
   });
   const [isPausedOffscreen, setIsPausedOffscreen] = useState(false);
@@ -92,6 +95,8 @@ export default function RiverCanvas3D({
   const invalidateRef = useRef<(() => void) | null>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const cleanupContextRef = useRef<(() => void) | null>(null);
+  const onFallbackRef = useRef(onFallbackRequired);
+  const onCanvasMountRef = useRef(onCanvasMountChange);
 
   const handleStateChange = useCallback(
     (nextState: RiverMotionStateId) => {
@@ -138,16 +143,25 @@ export default function RiverCanvas3D({
     },
   });
 
+  const markFallbackRef = useRef(markFallback);
   useEffect(() => {
+    onFallbackRef.current = onFallbackRequired;
+    onCanvasMountRef.current = onCanvasMountChange;
+    markFallbackRef.current = markFallback;
+  }, [markFallback, onCanvasMountChange, onFallbackRequired]);
+
+  useEffect(() => {
+    onCanvasMountRef.current?.(true);
     if (!isWebGLAvailable()) {
-      markFallback("webgl-unavailable");
-      onFallbackRequired?.("webgl-unavailable");
+      markFallbackRef.current("webgl-unavailable");
+      onFallbackRef.current?.("webgl-unavailable");
     }
     return () => {
+      onCanvasMountRef.current?.(false);
       cleanupContextRef.current?.();
       cleanupContextRef.current = null;
     };
-  }, [markFallback, onFallbackRequired]);
+  }, []);
 
   const handleRegisterInvalidate = useCallback((fn: () => void) => {
     invalidateRef.current = fn;
@@ -200,8 +214,8 @@ export default function RiverCanvas3D({
             const canvasEl = gl.domElement;
             const handleContextLost = (event: Event) => {
               event.preventDefault();
-              markFallback("webgl-context-lost");
-              onFallbackRequired?.("webgl-context-lost");
+              markFallbackRef.current("webgl-context-lost");
+              onFallbackRef.current?.("webgl-context-lost");
             };
             const handleContextRestored = () => {
               markWebglReady(true);
@@ -224,6 +238,7 @@ export default function RiverCanvas3D({
             tier={tier}
             themeMode={themeMode}
             onRegisterInvalidate={handleRegisterInvalidate}
+            onFirstVisibleFrame={onFirstVisibleFrame}
             onPerformanceDecline={handlePerformanceDecline}
             onFrameMetrics={onFrameMetrics}
           />

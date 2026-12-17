@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import {
@@ -40,6 +40,7 @@ export interface RiverParticles3DProps {
   quality: River3DQualityPreset["id"];
   tier: RiverViewportTier;
   themeMode: RiverThemeMode;
+  onFirstVisibleFrame?: () => void;
   onFrameMetrics?: (jsUpdateMs: number, particleCount: number) => void;
 }
 
@@ -69,6 +70,7 @@ export function RiverParticles3D({
   quality,
   tier,
   themeMode,
+  onFirstVisibleFrame,
   onFrameMetrics,
 }: RiverParticles3DProps) {
   const { size, viewport, gl } = useThree();
@@ -78,11 +80,29 @@ export function RiverParticles3D({
   const flowOffsetRef = useRef(0);
   const lastVersionRef = useRef(-1);
   const pointsRef = useRef<THREE.Points>(null);
+  const geometryRef = useRef<THREE.BufferGeometry | null>(null);
   const lutTexRef = useRef<THREE.DataTexture | null>(null);
   const materialRef = useRef<THREE.ShaderMaterial | null>(null);
   const wakeTrailRef = useRef(createWakeTrailState());
+  const lutUploadedRef = useRef(false);
+  const visibleFramesRef = useRef(0);
+  const firstVisibleReportedRef = useRef(false);
 
-  const geometry = useMemo(() => createRiverParticleGeometry(count), [count]);
+  // Allocate & dispose GPU BufferGeometry exclusively inside useEffect (React 19 StrictMode safe)
+  useEffect(() => {
+    const geo = createRiverParticleGeometry(count);
+    geometryRef.current = geo;
+    const pts = pointsRef.current;
+    if (pts) {
+      pts.geometry = geo;
+      pts.visible = Boolean(materialRef.current);
+    }
+    return () => {
+      if (pts) pts.visible = false;
+      geometryRef.current = null;
+      disposeRiverGpuResources(geo, null, null);
+    };
+  }, [count]);
 
   useEffect(() => {
     const tex = createRiverLutTexture();
@@ -91,6 +111,8 @@ export function RiverParticles3D({
     const palette = RIVER_3D_THEME_PALETTES[themeMode];
     const wakePositions = wakeTrailRef.current.positions;
     const wakeVelocities = wakeTrailRef.current.velocities;
+    const snap = controllerStateRef.current;
+    const gp = RIVER_GLOBE_TIER_PROFILES[tier];
 
     const mat = new THREE.ShaderMaterial({
       vertexShader: RIVER_VERTEX_SHADER,
@@ -100,26 +122,26 @@ export function RiverParticles3D({
       blending: themeMode === "dark" ? THREE.AdditiveBlending : THREE.NormalBlending,
       uniforms: {
         uSplineLut: { value: tex },
-        uTime: { value: 0 },
-        uFlowOffset: { value: 0 },
+        uTime: { value: snap.simTimeSec },
+        uFlowOffset: { value: flowOffsetRef.current },
         uViewTopNorm: { value: 0 },
         uViewSpanNorm: { value: 0.14 },
-        uDpr: { value: 1 },
-        uSizeScale: { value: 1 },
+        uDpr: { value: gl.getPixelRatio() },
+        uSizeScale: { value: RIVER_3D_QUALITY_PRESETS[quality].pointSizeScale },
         uWorldHalfW: { value: 5 },
         uWorldHalfH: { value: 3.8 },
-        uBreath: { value: 1 },
+        uBreath: { value: snap.ambientBreathFactor },
         uPulseStageCode: { value: 99 },
         uPulseIntensity: { value: 0 },
-        uIsMobile: { value: 0 },
-        uEnableForeground: { value: 1 },
-        uFormationProgress: { value: 1 },
-        uMorphProgress: { value: 1 },
-        uGlobeRotation: { value: 0 },
-        uGlobePulse: { value: 0 },
-        uGlobeCenter: { value: new THREE.Vector2(0, 0) },
-        uGlobeRadius: { value: 2.0 },
-        uGlobeAlphaScale: { value: 0.9 },
+        uIsMobile: { value: tier === "mobile" ? 1 : 0 },
+        uEnableForeground: { value: RIVER_3D_QUALITY_PRESETS[quality].enableForegroundLayer ? 1 : 0 },
+        uFormationProgress: { value: snap.formationProgress },
+        uMorphProgress: { value: snap.morphProgress },
+        uGlobeRotation: { value: snap.globeRotationRad },
+        uGlobePulse: { value: snap.globePulseRad },
+        uGlobeCenter: { value: new THREE.Vector2(gp.centerWorldX, gp.centerWorldY) },
+        uGlobeRadius: { value: gp.radiusWorld },
+        uGlobeAlphaScale: { value: gp.globeAlphaScale },
         uWakePos: { value: wakePositions },
         uWakeVel: { value: wakeVelocities },
         uCoreColor: { value: new THREE.Color(palette.coreColor) },
@@ -130,31 +152,34 @@ export function RiverParticles3D({
       },
     });
     materialRef.current = mat;
-    if (pointsRef.current) {
-      pointsRef.current.material = mat;
-    }
 
-    const snap = controllerStateRef.current;
     updateRiverLutTexture(tex, snap.measurements, tier, themeMode);
     lastVersionRef.current = snap.measurementsVersion;
+    lutUploadedRef.current = true;
+
+    const pts = pointsRef.current;
+    if (pts) {
+      pts.material = mat;
+      pts.visible = Boolean(geometryRef.current);
+    }
 
     return () => {
+      if (pts) pts.visible = false;
+      lutUploadedRef.current = false;
       disposeRiverGpuResources(null, mat, tex);
       materialRef.current = null;
       lutTexRef.current = null;
     };
-  }, [controllerStateRef, themeMode, tier]);
-
-  useEffect(() => {
-    return () => {
-      disposeRiverGpuResources(geometry, null, null);
-    };
-  }, [geometry]);
+  }, [controllerStateRef, gl, quality, themeMode, tier]);
 
   useFrame((_, delta) => {
     const mat = materialRef.current;
     const tex = lutTexRef.current;
     if (!mat || !tex) return;
+
+    const geo = geometryRef.current;
+    const pts = pointsRef.current;
+    if (!mat || !tex || !geo || !pts || !pts.visible) return;
 
     const t0 = performance.now();
     const snap = controllerStateRef.current;
@@ -224,7 +249,24 @@ export function RiverParticles3D({
     if (onFrameMetrics) {
       onFrameMetrics(performance.now() - t0, count);
     }
+
+    // Confirm genuine visible GPU readiness only once resized, uploaded, non-zero alpha, and >= 2 frames drawn
+    if (!firstVisibleReportedRef.current && lutUploadedRef.current) {
+      const ctx = gl.getContext();
+      const hasContext = Boolean(ctx && !ctx.isContextLost());
+      const resizedToViewport =
+        size.width >= Math.max(280, Math.floor(snap.viewWidth * 0.7)) &&
+        size.height >= Math.max(280, Math.floor(snap.viewHeight * 0.7));
+      const hasVisibleAlpha = snap.morphProgress >= 1 || snap.formationProgress >= 0.22;
+      if (hasContext && resizedToViewport && hasVisibleAlpha && geo.attributes.position.count > 0) {
+        visibleFramesRef.current += 1;
+        if (visibleFramesRef.current >= 2) {
+          firstVisibleReportedRef.current = true;
+          onFirstVisibleFrame?.();
+        }
+      }
+    }
   });
 
-  return <points ref={pointsRef} geometry={geometry} frustumCulled={false} />;
+  return <points ref={pointsRef} visible={false} frustumCulled={false} />;
 }

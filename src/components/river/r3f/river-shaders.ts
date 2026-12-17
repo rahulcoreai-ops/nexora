@@ -100,7 +100,10 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
     if (uMorphProgress <= 0.001) {
       float formLocal = clamp((uFormationProgress - aGlobeSeed * 0.26) / 0.74, 0.0, 1.0);
       float formEase = 1.0 - pow(1.0 - formLocal, 3.0);
-      float rotAngle = uGlobeRotation + sin(uTime * 0.38 + aPhase) * 0.025;
+      float layerSpinRate = mix(1.0, -0.45, isSecondary) * (1.0 + isForeground * 0.38 + isSpark * 0.18);
+      float orbitDrift = (0.07 * isCore + 0.14 * isSecondary + 0.12 * isForeground + 0.10 * isSpark) * uGlobePulse;
+      float meridionalNode = sin(uGlobePulse * 0.75 + aPhase * 1.7 + position.y * 2.4) * (0.07 + 0.10 * isSpark);
+      float rotAngle = uGlobeRotation * layerSpinRate + orbitDrift + meridionalNode;
       float cR = cos(rotAngle);
       float sR = sin(rotAngle);
       vec3 gRot = vec3(
@@ -115,13 +118,21 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
         gRot.y * tiltC - gRot.z * tiltS,
         gRot.y * tiltS + gRot.z * tiltC
       );
-      float breathScale = 1.0 + 0.03 * sin(uTime * 1.15 + aPhase * 1.25);
-      vec3 swirlSeed = vec3(
+      float breathScale = 1.0 + 0.058 * sin(uGlobePulse * 0.72 + aPhase * 0.85) + 0.02 * cos(uGlobePulse * 1.1 + position.y * 2.6);
+      float swirlAngle = (1.0 - formEase) * (0.42 + (aGlobeSeed - 0.5) * 0.35);
+      float cSw = cos(swirlAngle);
+      float sSw = sin(swirlAngle);
+      vec3 gSwirl = vec3(
+        gTilted.x * cSw - gTilted.z * sSw,
+        gTilted.y,
+        gTilted.x * sSw + gTilted.z * cSw
+      );
+      vec3 subtleDrift = vec3(
         cos(aPhase + uGlobeRotation * 0.4),
-        sin(aPhase * 1.3),
+        sin(aPhase * 1.2),
         sin(aZSeed * 3.14159)
-      ) * (0.34 * (1.0 - formEase));
-      vec3 gTarget = gTilted * breathScale * mix(0.14, 1.0, formEase) + swirlSeed;
+      ) * (0.065 * (1.0 - formEase));
+      vec3 gTarget = gSwirl * breathScale * mix(0.76, 1.0, formEase) + subtleDrift;
       vec3 gWorld = vec3(
         uGlobeCenter.x + gTarget.x * uGlobeRadius,
         uGlobeCenter.y + gTarget.y * uGlobeRadius,
@@ -131,14 +142,14 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
       vec4 mvGlobe = modelViewMatrix * vec4(gWorld, 1.0);
       gl_Position = projectionMatrix * mvGlobe;
 
-      float meridianWave = pow(max(0.0, 0.5 + 0.5 * cos(gTilted.y * 3.2 - uGlobePulse)), 2.2);
-      float globeWaveBoost = 1.0 + meridianWave * 0.24 * (1.0 - isMist);
-      float globeFormationFade = smoothstep01(0.02, 0.48, formEase);
-      float themeGlobeScale = uIsDark > 0.5 ? 0.78 : 0.44;
+      float meridianWave = pow(max(0.0, 0.5 + 0.5 * cos(gTilted.y * 3.2 - uGlobePulse * 1.35)), 2.0);
+      float globeWaveBoost = 1.0 + meridianWave * 0.40 * (1.0 - isMist);
+      float globeFormationFade = 0.68 + 0.32 * smoothstep01(0.0, 0.55, formEase);
+      float themeGlobeScale = uIsDark > 0.5 ? (uIsMobile > 0.5 ? 0.82 : 0.84) : (uIsMobile > 0.5 ? 0.54 : 0.62);
       float mistCalm = isMist > 0.5 ? (uIsMobile > 0.5 ? 0.42 : 0.65) : 1.0;
       float camDistG = max(1.5, -mvGlobe.z);
       float distAttenG = 10.2 / camDistG;
-      float sizeG = mix(0.72, 0.64, uIsMobile) * (1.0 + meridianWave * 0.14 * isCore);
+      float sizeG = mix(0.76, 0.74, uIsMobile) * (1.0 + meridianWave * 0.16 * isCore);
       float ptG = aSize * uDpr * uSizeScale * distAttenG * sizeG;
       if (isMist > 0.5) {
         ptG = min(ptG, (uIsMobile > 0.5 ? 24.0 : 44.0) * uDpr);
@@ -189,15 +200,15 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
       return;
     }
 
-    // Smooth branch-aware local ribbon width (mirrors Canvas 2D calibrated spread)
+    // Smooth branch-aware local ribbon width across desktop, tablet, and responsive mobile braids
     float branchCompression = mix(
       1.0 + distW * 8.6 + appW * 2.8 + expW * 4.8,
-      1.0,
+      1.0 + distW * 2.2 + expW * 1.6,
       uIsMobile
     );
     float localHalfWidthNorm = max(
-      mix(0.012, 0.022, uIsMobile),
-      (rowProps.y / branchCompression) * (0.36 + contW * 1.15)
+      mix(0.014, 0.048, uIsMobile),
+      (rowProps.y / branchCompression) * (mix(0.36, 0.52, uIsMobile) + contW * 1.15)
     );
 
     // Layer-specific strand layout
@@ -240,10 +251,10 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
           ? (0.55 + min(1.4, -relY * 0.4)) * 2.0 * uWorldHalfH
           : (-0.58 - min(1.6, (relY - 1.0) * 0.48)) * 2.0 * uWorldHalfH);
 
-    // Act 05 (Playground): coherent 3D orbital eddies
-    if (expW > 0.02 && uIsMobile < 0.5) {
+    // Act 05 (Playground): coherent 3D orbital eddies across desktop & responsive mobile
+    if (expW > 0.02) {
       float eddyAngle = uTime * 0.85 + aPhase + evalYNorm * 32.0;
-      float eddyR = (0.18 + abs(aCross) * 0.28) * expW;
+      float eddyR = (0.18 + abs(aCross) * 0.28) * expW * mix(1.0, 0.72, uIsMobile);
       riverX += cos(eddyAngle) * eddyR;
       riverY += sin(eddyAngle) * eddyR * 0.45;
     }
@@ -322,8 +333,11 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
       float formLocal = clamp((uFormationProgress - aGlobeSeed * 0.26) / 0.74, 0.0, 1.0);
       float formEase = 1.0 - pow(1.0 - formLocal, 3.0);
 
-      // Rotate unit sphere smoothly with gentle axial tilt (~14 deg)
-      float rotAngle = uGlobeRotation + sin(uTime * 0.38 + aPhase) * 0.025;
+      // Rotate unit sphere smoothly with multi-layer orbital differential and ~14 deg axial tilt
+      float layerSpinRate = mix(1.0, -0.45, isSecondary) * (1.0 + isForeground * 0.38 + isSpark * 0.18);
+      float orbitDrift = (0.07 * isCore + 0.14 * isSecondary + 0.12 * isForeground + 0.10 * isSpark) * uGlobePulse;
+      float meridionalNode = sin(uGlobePulse * 0.75 + aPhase * 1.7 + position.y * 2.4) * (0.07 + 0.10 * isSpark);
+      float rotAngle = uGlobeRotation * layerSpinRate + orbitDrift + meridionalNode;
       float cR = cos(rotAngle);
       float sR = sin(rotAngle);
       vec3 gRot = vec3(
@@ -339,13 +353,21 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
         gRot.y * tiltS + gRot.z * tiltC
       );
 
-      float breathScale = 1.0 + 0.032 * sin(uTime * 1.15 + aPhase * 1.25);
-      vec3 swirlSeed = vec3(
+      float breathScale = 1.0 + 0.058 * sin(uGlobePulse * 0.72 + aPhase * 0.85) + 0.02 * cos(uGlobePulse * 1.1 + position.y * 2.6);
+      float swirlAngle = (1.0 - formEase) * (0.42 + (aGlobeSeed - 0.5) * 0.35);
+      float cSw = cos(swirlAngle);
+      float sSw = sin(swirlAngle);
+      vec3 gSwirl = vec3(
+        gTilted.x * cSw - gTilted.z * sSw,
+        gTilted.y,
+        gTilted.x * sSw + gTilted.z * cSw
+      );
+      vec3 subtleDrift = vec3(
         cos(aPhase + uGlobeRotation * 0.4),
-        sin(aPhase * 1.3),
+        sin(aPhase * 1.2),
         sin(aZSeed * 3.14159)
-      ) * (0.34 * (1.0 - formEase));
-      vec3 gTarget = gTilted * breathScale * mix(0.14, 1.0, formEase) + swirlSeed;
+      ) * (0.065 * (1.0 - formEase));
+      vec3 gTarget = gSwirl * breathScale * mix(0.76, 1.0, formEase) + subtleDrift;
       vec3 globeWorld = vec3(
         uGlobeCenter.x + gTarget.x * uGlobeRadius,
         uGlobeCenter.y + gTarget.y * uGlobeRadius,
@@ -367,10 +389,10 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
       worldPos = mix(globeWorld, worldPos, morphEase) + flowSwirl;
 
       // Internal intelligence energy wave traveling meridionally across the sphere
-      float meridianWave = pow(max(0.0, 0.5 + 0.5 * cos(gTilted.y * 3.2 - uGlobePulse)), 2.2);
-      float globeWaveBoost = 1.0 + meridianWave * 0.24 * (1.0 - isMist);
-      float globeFormationFade = smoothstep01(0.02, 0.48, formEase);
-      float themeGlobeScale = uIsDark > 0.5 ? 0.78 : 0.44;
+      float meridianWave = pow(max(0.0, 0.5 + 0.5 * cos(gTilted.y * 3.2 - uGlobePulse * 1.35)), 2.0);
+      float globeWaveBoost = 1.0 + meridianWave * 0.40 * (1.0 - isMist);
+      float globeFormationFade = 0.68 + 0.32 * smoothstep01(0.0, 0.55, formEase);
+      float themeGlobeScale = uIsDark > 0.5 ? (uIsMobile > 0.5 ? 0.82 : 0.84) : (uIsMobile > 0.5 ? 0.54 : 0.62);
       float mistCalm = isMist > 0.5 ? (uIsMobile > 0.5 ? 0.42 : 0.65) : 1.0;
       float globeAlpha = clamp(aAlpha * uGlobeAlphaScale * themeGlobeScale * globeWaveBoost * mistCalm, 0.0, 0.88) * globeFormationFade;
 
@@ -382,7 +404,7 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
 
       keepMask = offscreenExitFade * keepFilter;
       riverAlpha = mix(globeAlpha, riverAlpha, morphEase) * keepMask;
-      sizeFactor = mix(mix(0.72, 0.64, uIsMobile) * (1.0 + meridianWave * 0.14 * isCore), 1.0, morphEase);
+      sizeFactor = mix(mix(0.76, 0.74, uIsMobile) * (1.0 + meridianWave * 0.16 * isCore), 1.0, morphEase);
     } else if (keepMask < 0.005) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       gl_PointSize = 0.0;

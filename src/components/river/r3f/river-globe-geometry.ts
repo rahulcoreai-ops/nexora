@@ -13,25 +13,25 @@ export interface RiverGlobeProfile {
 
 export const RIVER_GLOBE_TIER_PROFILES: Record<RiverViewportTier, RiverGlobeProfile> = {
   desktop: {
-    radiusWorld: 1.78,
-    centerWorldX: 0.14,
-    centerWorldY: 0.06,
+    radiusWorld: 1.06,
+    centerWorldX: -2.26,
+    centerWorldY: 2.62,
     cameraZ: 9.8,
-    globeAlphaScale: 0.72,
+    globeAlphaScale: 0.80,
   },
   tablet: {
-    radiusWorld: 1.38,
-    centerWorldX: 0.0,
-    centerWorldY: 0.22,
+    radiusWorld: 1.08,
+    centerWorldX: 2.15,
+    centerWorldY: 2.02,
     cameraZ: 10.1,
-    globeAlphaScale: 0.64,
+    globeAlphaScale: 0.74,
   },
   mobile: {
-    radiusWorld: 0.92,
-    centerWorldX: 0.0,
-    centerWorldY: -0.18,
+    radiusWorld: 0.80,
+    centerWorldX: 1.24,
+    centerWorldY: 3.12,
     cameraZ: 10.4,
-    globeAlphaScale: 0.54,
+    globeAlphaScale: 0.78,
   },
 };
 

@@ -16,6 +16,7 @@ import {
 import { HeroSection } from "@/components/marketing/hero-section";
 import { PlaygroundSection } from "@/components/marketing/playground-section";
 import { NexoraWorkspacePreview } from "@/components/marketing/workspace-preview";
+import { WorkspaceShowcaseSection } from "@/components/marketing/workspace-showcase-section";
 import { NexoraProviders } from "@/components/providers/nexora-providers";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -581,5 +582,41 @@ describe("NEXORA core UI and interactive marketing sections", () => {
     fireEvent.click(executeBtn);
     expect(executeBtn.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText(/demo queued/i)).toBeTruthy();
+  });
+
+  it("renders NEXORA AI Workspace showcase matching reference structure with interactive controls", () => {
+    render(
+      <NexoraProviders>
+        <WorkspaceShowcaseSection />
+      </NexoraProviders>,
+    );
+
+    expect(screen.getByText("AI WORKSPACE")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: /prompt input, context, coaching, and iteration in one view/i,
+      }),
+    ).toBeTruthy();
+    expect(screen.getByTestId("workspace-showcase-app")).toBeTruthy();
+    expect(screen.getByText("Intelligent Prompt Input")).toBeTruthy();
+    expect(screen.getByText("Refinement Preview")).toBeTruthy();
+    expect(screen.getByText("Requirement Discovery")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^new project$/i })).toBeTruthy();
+
+    // Verify task shortcut updates Prompt Input & Refinement Preview
+    fireEvent.click(screen.getByRole("button", { name: /analyze a document/i }));
+    const promptArea = screen.getByLabelText(/ai workspace prompt input/i) as HTMLTextAreaElement;
+    expect(promptArea.value).toMatch(/summarize our q4 product research interviews/i);
+
+    // Verify Prompt Coach tabs & Requirement edit cycle
+    fireEvent.click(screen.getByRole("tab", { name: /structure/i }));
+    expect(screen.getByText(/1\. goal & domain/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /edit project type/i }));
+    expect(screen.getByText("Full-Stack SaaS MVP")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /use this prompt/i }));
+    expect(screen.getByRole("button", { name: /prompt applied/i })).toBeTruthy();
   });
 });

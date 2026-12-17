@@ -37,6 +37,11 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     await expect(riverCanvas).toHaveAttribute("data-motion-state", "READING_IDLE");
     await expect(riverCanvas).toHaveCSS("pointer-events", "none");
 
+    // Wait for active River/WebGL controller mount before testing live scroll motion telemetry
+    await expect
+      .poll(() => riverCanvas.getAttribute("data-river-engine"), { timeout: 6000 })
+      .toMatch(/r3f-webgl|canvas-2d/);
+
     // Verify attention-aware scroll transition & pointer wake do not hijack native scroll
     await page.evaluate(() => window.scrollBy({ top: 380, behavior: "instant" }));
     await expect
@@ -390,8 +395,11 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     await page.goto("/?river=2d");
     const river2d = page.getByTestId("river-of-intelligence-canvas");
     await expect(river2d).toBeVisible();
-    const tag2d = await river2d.evaluate((el) => el.tagName.toLowerCase());
-    expect(tag2d).toBe("canvas");
+    await expect
+      .poll(() => river2d.evaluate((el) => el.tagName.toLowerCase()), {
+        timeout: 6000,
+      })
+      .toBe("canvas");
 
     // Simulate unavailable WebGL context and verify seamless Canvas 2D fallback
     const noWebglCtx = await browser.newContext({
@@ -461,7 +469,7 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
 
     await expect
       .poll(() => riverHost.getAttribute("data-river-lifecycle"), {
-        timeout: 8000,
+        timeout: 12000,
       })
       .toBe("RIVER_ACTIVE");
 
@@ -489,7 +497,7 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     await page.evaluate(() => window.scrollTo({ top: 960, behavior: "instant" }));
     await expect
       .poll(() => riverHost.getAttribute("data-river-lifecycle"), {
-        timeout: 6000,
+        timeout: 10000,
       })
       .toBe("RIVER_ACTIVE");
     const scrolledY = await page.evaluate(() => window.scrollY);
@@ -497,5 +505,283 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     await expect(riverHost.locator("canvas")).toHaveCount(1);
 
     await context.close();
+  });
+
+  test("renders immediate SSR static Globe preloader with zero blank interval and recovers on webglcontextlost", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    });
+    const page = await context.newPage();
+
+    // Track continuous backdrop presence from DOMContentLoaded through RIVER_ACTIVE
+    await page.addInitScript(() => {
+      (window as unknown as { __blankSampleFound: boolean }).__blankSampleFound = false;
+      const checkBackdrop = () => {
+        const hero = document.querySelector("#hero-heading");
+        if (!hero) return;
+        const host = document.querySelector('[data-testid="river-of-intelligence-canvas"]');
+        const bootstrap = document.querySelector("[data-river-bootstrap-overlay]");
+        const svg = host?.querySelector("svg") || bootstrap?.querySelector("svg");
+        const canvas = host?.querySelector("canvas");
+        const hasVisible = Boolean(svg) || Boolean(canvas && canvas.width >= 300);
+        if (!hasVisible) {
+          (window as unknown as { __blankSampleFound: boolean }).__blankSampleFound = true;
+        }
+      };
+      document.addEventListener("DOMContentLoaded", () => {
+        checkBackdrop();
+        const id = window.setInterval(checkBackdrop, 35);
+        window.setTimeout(() => window.clearInterval(id), 3200);
+      });
+    });
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const riverHost = page.getByTestId("river-of-intelligence-canvas");
+    await expect(riverHost).toBeVisible();
+
+    await expect
+      .poll(() => riverHost.getAttribute("data-river-lifecycle"), {
+        timeout: 12000,
+      })
+      .toBe("RIVER_ACTIVE");
+
+    const sawBlank = await page.evaluate(
+      () => (window as unknown as { __blankSampleFound: boolean }).__blankSampleFound,
+    );
+    expect(sawBlank).toBe(false);
+
+    // Simulate WebGL context loss and verify automatic Canvas 2D fallback remains visible
+    await page.evaluate(() => {
+      const c = document.querySelector('[data-testid="river-of-intelligence-canvas"] canvas');
+      c?.dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
+    });
+    await expect
+      .poll(
+        () =>
+          page
+            .getByTestId("river-of-intelligence-canvas")
+            .evaluate((el) => el.tagName.toLowerCase()),
+        { timeout: 4000 },
+      )
+      .toBe("canvas");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+    await context.close();
+  });
+
+  test("Phase 3.6: SSR Globe sits unoccluded on desktop with JS disabled and transitions smoothly on Slow 3G without console errors", async ({
+    browser,
+  }) => {
+    // 1. JS-disabled verification: recognizable sphere visible cleanly left of Workspace card
+    const noJsCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      javaScriptEnabled: false,
+    });
+    const noJsPage = await noJsCtx.newPage();
+    await noJsPage.goto("/", { waitUntil: "domcontentloaded" });
+
+    const ssrMetrics = await noJsPage.evaluate(() => {
+      const host = document.querySelector('[data-testid="river-of-intelligence-canvas"]');
+      const preview = document.querySelector('[data-testid="workspace-preview-responsive"]')?.getBoundingClientRect();
+      const svg = host?.querySelector('svg[viewBox="0 0 1440 900"]');
+      const dots = Array.from(svg?.querySelectorAll("circle") ?? []).filter(
+        (c) => !c.getAttribute("fill")?.startsWith("url("),
+      );
+      const xs = dots.map((d) => Number(d.getAttribute("cx")));
+      const meanX = xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+      return {
+        engine: host?.getAttribute("data-river-engine"),
+        dotCount: dots.length,
+        meanX: Math.round(meanX),
+        previewLeft: preview ? Math.round(preview.left) : 0,
+        overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+      };
+    });
+
+    expect(ssrMetrics.engine).toBe("ssr-globe-bootstrap");
+    expect(ssrMetrics.dotCount).toBeGreaterThanOrEqual(450);
+    expect(ssrMetrics.previewLeft).toBeGreaterThan(640);
+    expect(ssrMetrics.meanX).toBeLessThan(ssrMetrics.previewLeft - 90);
+    expect(ssrMetrics.overflow).toBe(false);
+    await noJsCtx.close();
+
+    // 2. Slow 3G verification + clean console check
+    const slowCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    });
+    const slowPage = await slowCtx.newPage();
+    const errors: string[] = [];
+    slowPage.on("pageerror", (e) => errors.push(String(e)));
+    slowPage.on("console", (m) => {
+      if (m.type() === "error" && !m.text().includes("status of 404")) errors.push(m.text());
+    });
+
+    const cdp = await slowCtx.newCDPSession(slowPage);
+    await cdp.send("Network.enable");
+    await cdp.send("Network.emulateNetworkConditions", {
+      offline: false,
+      latency: 280,
+      downloadThroughput: 65 * 1024,
+      uploadThroughput: 50 * 1024,
+    });
+
+    await slowPage.goto("/", { waitUntil: "domcontentloaded" });
+    const riverHost = slowPage.getByTestId("river-of-intelligence-canvas");
+    await expect(riverHost).toBeVisible();
+    await expect
+      .poll(() => riverHost.getAttribute("data-river-lifecycle"), {
+        timeout: 15000,
+      })
+      .toBe("RIVER_ACTIVE");
+    expect(errors).toEqual([]);
+    await slowCtx.close();
+  });
+
+  test("Phase 3.7: executes unified Globe -> Morph -> River sequence on mobile (390px) with observable motion delta", async ({
+    browser,
+  }) => {
+    const mobCtx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const page = await mobCtx.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("console", (m) => {
+      if (m.type() === "error" && !m.text().includes("status of 404")) errors.push(m.text());
+    });
+
+    await page.addInitScript(() => {
+      (window as unknown as { __mobLcHistory: string[] }).__mobLcHistory = [];
+      const obs = new MutationObserver(() => {
+        const el = document.querySelector('[data-testid="river-of-intelligence-canvas"]');
+        const lc = el?.getAttribute("data-river-lifecycle");
+        if (lc) {
+          const hist = (window as unknown as { __mobLcHistory: string[] }).__mobLcHistory;
+          if (hist[hist.length - 1] !== lc) hist.push(lc);
+        }
+      });
+      document.addEventListener("DOMContentLoaded", () => {
+        obs.observe(document.body, {
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["data-river-lifecycle"],
+        });
+      });
+    });
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const riverHost = page.getByTestId("river-of-intelligence-canvas");
+    await expect(riverHost).toBeVisible();
+
+    // Wait for WebGL Globe to activate and verify visual motion across 600ms via canvas screenshot diff
+    await expect
+      .poll(() => riverHost.getAttribute("data-river-lifecycle"), {
+        timeout: 8000,
+      })
+      .toMatch(/GLOBE_FORMING|GLOBE_ACTIVE/);
+
+    const canvas = riverHost.locator("canvas");
+    const snapA = await canvas.screenshot();
+    await page.waitForTimeout(600);
+    const snapB = await canvas.screenshot();
+    expect(Buffer.compare(snapA, snapB)).not.toBe(0);
+
+    // Complete full transition into responsive River without duplicate canvases or horizontal overflow
+    await expect
+      .poll(() => riverHost.getAttribute("data-river-lifecycle"), {
+        timeout: 12000,
+      })
+      .toBe("RIVER_ACTIVE");
+
+    const hist = await page.evaluate(
+      () => (window as unknown as { __mobLcHistory: string[] }).__mobLcHistory,
+    );
+    expect(hist.some((s) => s === "GLOBE_FORMING" || s === "GLOBE_ACTIVE")).toBe(true);
+    expect(hist[hist.length - 1]).toBe("RIVER_ACTIVE");
+    await expect(riverHost.locator("canvas")).toHaveCount(1);
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    );
+    expect(overflow).toBe(false);
+    expect(errors).toEqual([]);
+    await mobCtx.close();
+  });
+
+  test("AI Workspace showcase sits after Adaptive Intelligence, works across Dark/Light & Desktop/Mobile with interactive panels", async ({
+    browser,
+  }) => {
+    const desktopCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    });
+    const desktopPage = await desktopCtx.newPage();
+    const errors: string[] = [];
+    desktopPage.on("pageerror", (e) => errors.push(String(e)));
+    desktopPage.on("console", (m) => {
+      if (m.type() === "error" && !m.text().includes("status of 404")) errors.push(m.text());
+    });
+
+    await desktopPage.goto("/", { waitUntil: "domcontentloaded" });
+
+    // Confirm DOM placement right after Adaptive Intelligence
+    const orderOk = await desktopPage.evaluate(() => {
+      const adaptive = document.querySelector("#adaptive-intelligence");
+      const ws = document.querySelector("#workspace");
+      if (!adaptive || !ws) return false;
+      return Boolean(
+        adaptive.compareDocumentPosition(ws) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    });
+    expect(orderOk).toBe(true);
+
+    const workspace = desktopPage.locator("#workspace");
+    await workspace.scrollIntoViewIfNeeded();
+    await expect(
+      desktopPage.getByRole("heading", {
+        level: 2,
+        name: /prompt input, context, coaching, and iteration in one view/i,
+      }),
+    ).toBeVisible();
+    await expect(desktopPage.getByTestId("workspace-showcase-app")).toBeVisible();
+
+    await workspace.getByRole("button", { name: /analyze a document/i }).click();
+    await expect(desktopPage.locator("#workspace-demo-prompt")).toHaveValue(
+      /Q4 product research interviews/i,
+    );
+    await desktopPage
+      .getByTestId("workspace-showcase-app")
+      .getByRole("button", { name: /^compare$/i })
+      .click();
+    await workspace.getByRole("tab", { name: /examples/i }).click();
+    await workspace.getByRole("button", { name: /edit ui style/i }).click();
+
+    expect(
+      await desktopPage.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 1,
+      ),
+    ).toBe(false);
+    expect(errors).toEqual([]);
+    await desktopCtx.close();
+
+    // Mobile 360px overflow & visibility check
+    const mobCtx = await browser.newContext({
+      viewport: { width: 360, height: 780 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const mobPage = await mobCtx.newPage();
+    await mobPage.goto("/", { waitUntil: "domcontentloaded" });
+    await mobPage.locator("#workspace").scrollIntoViewIfNeeded();
+    await expect(mobPage.getByTestId("workspace-showcase-app")).toBeVisible();
+    expect(
+      await mobPage.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 1,
+      ),
+    ).toBe(false);
+    await mobCtx.close();
   });
 });

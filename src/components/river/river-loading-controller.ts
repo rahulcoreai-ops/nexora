@@ -29,11 +29,11 @@ export interface RiverLoadingConfig {
 }
 
 export const DEFAULT_RIVER_LOADING_CONFIG: RiverLoadingConfig = {
-  formationDurationMs: 520,
-  minGlobeHoldMs: 360,
-  maxReadyWaitMs: 2200,
-  morphDurationMs: 1150,
-  fastMorphDurationMs: 650,
+  formationDurationMs: 560,
+  minGlobeHoldMs: 1050,
+  maxReadyWaitMs: 2400,
+  morphDurationMs: 1050,
+  fastMorphDurationMs: 620,
   scrollBypassPx: 260,
 };
 
@@ -223,7 +223,7 @@ export function createRiverLoadingState(
     activeHoldElapsedMs: 0,
     morphElapsedMs: 0,
     activeMorphDurationMs: DEFAULT_RIVER_LOADING_CONFIG.morphDurationMs,
-    formationProgress: 0,
+    formationProgress: 0.36,
     morphProgress: 0,
     globeRotationRad: 0,
     globePulseRad: 0,
@@ -305,6 +305,7 @@ export function stepRiverLoadingState(
     }
 
     if (signals.webglReady) {
+      state.formationProgress = Math.max(state.formationProgress, 0.24);
       transitionRiverLifecycle(state, "GLOBE_FORMING", nowMs);
     }
     return state.lifecycle;
@@ -326,12 +327,13 @@ export function stepRiverLoadingState(
 
   if (state.lifecycle === "GLOBE_FORMING") {
     state.formationElapsedMs += dtMs * (userScrolledPastHero ? 2.2 : 1);
-    state.formationProgress = Math.min(
+    const linear = Math.min(
       1,
       state.formationElapsedMs / Math.max(1, config.formationDurationMs),
     );
-    state.globeRotationRad += (dtMs / 1000) * 0.28;
-    state.globePulseRad = (state.globePulseRad + (dtMs / 1000) * 1.45) % (Math.PI * 2);
+    state.formationProgress = 0.24 + 0.76 * linear;
+    state.globeRotationRad += (dtMs / 1000) * 0.56;
+    state.globePulseRad += (dtMs / 1000) * 2.0;
 
     if (state.formationProgress >= 1) {
       if (state.criticalReadySeen && userScrolledPastHero) {
@@ -346,8 +348,8 @@ export function stepRiverLoadingState(
 
   if (state.lifecycle === "GLOBE_ACTIVE") {
     state.activeHoldElapsedMs += dtMs;
-    state.globeRotationRad += (dtMs / 1000) * 0.34;
-    state.globePulseRad = (state.globePulseRad + (dtMs / 1000) * 1.65) % (Math.PI * 2);
+    state.globeRotationRad += (dtMs / 1000) * 0.68;
+    state.globePulseRad += (dtMs / 1000) * 2.25;
 
     const minHoldMet = state.activeHoldElapsedMs >= config.minGlobeHoldMs;
     const waitTimedOut = state.activeHoldElapsedMs >= config.maxReadyWaitMs;
@@ -365,7 +367,7 @@ export function stepRiverLoadingState(
   }
 
   if (state.lifecycle === "READY_TO_MORPH") {
-    state.globeRotationRad += (dtMs / 1000) * 0.38;
+    state.globeRotationRad += (dtMs / 1000) * 0.76;
     transitionRiverLifecycle(state, "MORPHING_TO_RIVER", nowMs);
     return state.lifecycle;
   }
@@ -382,8 +384,8 @@ export function stepRiverLoadingState(
       1,
       state.morphElapsedMs / Math.max(1, state.activeMorphDurationMs),
     );
-    state.globeRotationRad += (dtMs / 1000) * (0.38 + 0.55 * (1 - state.morphProgress));
-    state.globePulseRad = (state.globePulseRad + (dtMs / 1000) * 1.9) % (Math.PI * 2);
+    state.globeRotationRad += (dtMs / 1000) * (0.76 + 0.72 * (1 - state.morphProgress));
+    state.globePulseRad += (dtMs / 1000) * 2.4;
 
     if (state.morphProgress >= 1) {
       transitionRiverLifecycle(state, "RIVER_ACTIVE", nowMs);
