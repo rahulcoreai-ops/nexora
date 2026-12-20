@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { MenuIcon } from "@animateicons/react/lucide/menu-icon";
 import { XIcon } from "@animateicons/react/lucide/x-icon";
 import { NexoraMark } from "@/components/brand/nexora-mark";
@@ -15,9 +15,11 @@ import { SITE_NAV_ITEMS } from "@/config/site";
 export function NavigationMenu() {
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [activeNavHref, setActiveNavHref] = useState<string | null>(null);
   const [restoreSearchFocusEl, setRestoreSearchFocusEl] =
     useState<HTMLElement | null>(null);
   const drawerId = useId();
+  const headerRef = useRef<HTMLElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
@@ -66,12 +68,131 @@ export function NavigationMenu() {
     }
   }, [open]);
 
+  useEffect(() => {
+    if (typeof document === "undefined" || typeof IntersectionObserver === "undefined") {
+      return;
+    }
+    const visibleMap = new Map<string, number>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const href = `#${entry.target.id}`;
+          if (entry.isIntersecting) {
+            visibleMap.set(href, entry.intersectionRatio);
+          } else {
+            visibleMap.delete(href);
+          }
+        }
+        let bestHref: string | null = null;
+        let bestRatio = 0;
+        for (const [href, ratio] of visibleMap.entries()) {
+          if (ratio > bestRatio) {
+            bestRatio = ratio;
+            bestHref = href;
+          }
+        }
+        setActiveNavHref(bestHref);
+      },
+      { threshold: [0.15, 0.35, 0.55] },
+    );
+
+    const observedIds = [
+      ...SITE_NAV_ITEMS.map((item) => item.href.replace(/^#/, "")),
+      "get-started",
+    ];
+
+    for (const id of observedIds) {
+      const target = document.getElementById(id);
+      if (target) io.observe(target);
+    }
+
+    const syncFromHash = () => {
+      const hash = window.location.hash;
+      if (!hash) {
+        setActiveNavHref(null);
+        return;
+      }
+      setActiveNavHref(hash);
+      const target = document.getElementById(hash.slice(1));
+      if (target) {
+        const headerHeight = headerRef.current?.getBoundingClientRect().height ?? 78;
+        const clearance = Math.max(96, Math.round(headerHeight + 18));
+        const destinationTop = Math.max(
+          0,
+          Math.round(target.getBoundingClientRect().top + window.scrollY - clearance),
+        );
+        window.scrollTo({ top: destinationTop, behavior: "auto" });
+      }
+    };
+
+    window.addEventListener("popstate", syncFromHash);
+    window.addEventListener("hashchange", syncFromHash);
+
+    return () => {
+      io.disconnect();
+      window.removeEventListener("popstate", syncFromHash);
+      window.removeEventListener("hashchange", syncFromHash);
+    };
+  }, []);
+
   const closeDrawer = () => {
     setOpen(false);
   };
 
+  const handleAnchorNavigation = (
+    event: MouseEvent<HTMLAnchorElement>,
+    href: string,
+    closeMobileDrawer = false,
+  ) => {
+    if (!href.startsWith("#")) return;
+    if (closeMobileDrawer) {
+      setOpen(false);
+    }
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+
+    const targetId = href.slice(1);
+    const targetEl = document.getElementById(targetId);
+    if (!targetEl) {
+      event.preventDefault();
+      window.location.assign(`/${href}`);
+      return;
+    }
+
+    event.preventDefault();
+    setActiveNavHref(href);
+
+    try {
+      window.history.pushState(null, "", href);
+    } catch {
+      // Ignore history restriction in non-standard contexts
+    }
+
+    const reducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const scrollToSection = () => {
+      const headerHeight = headerRef.current?.getBoundingClientRect().height ?? 78;
+      const clearance = Math.max(96, Math.round(headerHeight + 18));
+      const destinationTop = Math.max(
+        0,
+        Math.round(targetEl.getBoundingClientRect().top + window.scrollY - clearance),
+      );
+      window.scrollTo({
+        top: destinationTop,
+        behavior: reducedMotion ? "auto" : "smooth",
+      });
+    };
+
+    if (closeMobileDrawer) {
+      window.requestAnimationFrame(scrollToSection);
+    } else {
+      scrollToSection();
+    }
+  };
+
   return (
-    <header className="sticky top-0 z-40 pt-3 sm:pt-4">
+    <header ref={headerRef} className="sticky top-0 z-40 pt-3 sm:pt-4">
       <div className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 lg:px-8">
         <GlassSurface
           variant="nav"
@@ -98,23 +219,32 @@ export function NavigationMenu() {
             aria-label="Primary"
             className="hidden items-center gap-2 lg:flex xl:gap-5"
           >
-            {SITE_NAV_ITEMS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-medium text-nx-text-secondary transition-colors hover:bg-nx-surface-elevated/70 hover:text-nx-text-primary"
-              >
-                <span>{item.label}</span>
-                {item.label === "Product" ? (
-                  <AnimatedIcon
-                    name="chevron-down"
-                    size={13}
-                    animated={false}
-                    className="opacity-70"
-                  />
-                ) : null}
-              </Link>
-            ))}
+            {SITE_NAV_ITEMS.map((item) => {
+              const isActive = activeNavHref === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={(e) => handleAnchorNavigation(e, item.href)}
+                  aria-current={isActive ? "location" : undefined}
+                  className={`inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
+                    isActive
+                      ? "bg-nx-accent/12 text-nx-accent shadow-[0_0_20px_-8px_var(--nx-accent-glow)]"
+                      : "text-nx-text-secondary hover:bg-nx-surface-elevated/70 hover:text-nx-text-primary"
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  {item.label === "Product" || item.label === "Academy" ? (
+                    <AnimatedIcon
+                      name="chevron-down"
+                      size={13}
+                      animated={false}
+                      className={isActive ? "text-nx-accent opacity-90" : "opacity-70"}
+                    />
+                  ) : null}
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
@@ -160,6 +290,7 @@ export function NavigationMenu() {
                 href="#get-started"
                 variant="secondary"
                 size="sm"
+                onClick={(e) => handleAnchorNavigation(e, "#get-started")}
                 className="nx-glass-pill rounded-full px-4.5"
               >
                 Sign In
@@ -168,6 +299,7 @@ export function NavigationMenu() {
                 href="#get-started"
                 variant="primary"
                 size="sm"
+                onClick={(e) => handleAnchorNavigation(e, "#get-started")}
                 className="nx-accent-glow rounded-full px-5 font-semibold"
               >
                 <span>Start for Free</span>
@@ -251,7 +383,7 @@ export function NavigationMenu() {
                     <Link
                       key={item.href}
                       href={item.href}
-                      onClick={closeDrawer}
+                      onClick={(e) => handleAnchorNavigation(e, item.href, true)}
                       className="rounded-xl px-3 py-2.5 text-sm font-medium text-nx-text-primary transition-colors hover:bg-nx-surface-elevated/80"
                     >
                       {item.label}
@@ -264,7 +396,7 @@ export function NavigationMenu() {
                     href="#get-started"
                     variant="secondary"
                     size="md"
-                    onClick={closeDrawer}
+                    onClick={(e) => handleAnchorNavigation(e, "#get-started", true)}
                     className="nx-glass-pill w-full rounded-full"
                   >
                     Sign In
@@ -273,7 +405,7 @@ export function NavigationMenu() {
                     href="#get-started"
                     variant="primary"
                     size="md"
-                    onClick={closeDrawer}
+                    onClick={(e) => handleAnchorNavigation(e, "#get-started", true)}
                     className="nx-accent-glow w-full rounded-full"
                   >
                     <span>Start for Free</span>

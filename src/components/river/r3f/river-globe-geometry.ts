@@ -27,11 +27,11 @@ export const RIVER_GLOBE_TIER_PROFILES: Record<RiverViewportTier, RiverGlobeProf
     globeAlphaScale: 0.74,
   },
   mobile: {
-    radiusWorld: 0.80,
-    centerWorldX: 1.24,
-    centerWorldY: 3.12,
+    radiusWorld: 0.62,
+    centerWorldX: 1.44,
+    centerWorldY: 3.68,
     cameraZ: 10.4,
-    globeAlphaScale: 0.78,
+    globeAlphaScale: 0.76,
   },
 };
 

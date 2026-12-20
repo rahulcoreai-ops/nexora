@@ -1,4 +1,5 @@
-import { WAKE_TRAIL_SLOTS } from "@/components/river/r3f/river-wake-3d";
+import * as THREE from "three";
+import { WAKE_TRAIL_SLOTS, createWakeTrailState } from "@/components/river/r3f/river-wake-3d";
 
 export const LUT_COLS = 128;
 export const LUT_ROWS = 4;
@@ -28,6 +29,9 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
   uniform float uGlobeAlphaScale;
   uniform vec4 uWakePos[${WAKE_TRAIL_SLOTS}];
   uniform vec4 uWakeVel[${WAKE_TRAIL_SLOTS}];
+  uniform vec2 uPointerNdc;
+  uniform float uPointerWake;
+  uniform float uHasActiveWake;
 
   attribute float aYNorm;
   attribute float aSlot;
@@ -103,7 +107,8 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
       float layerSpinRate = mix(1.0, -0.45, isSecondary) * (1.0 + isForeground * 0.38 + isSpark * 0.18);
       float orbitDrift = (0.07 * isCore + 0.14 * isSecondary + 0.12 * isForeground + 0.10 * isSpark) * uGlobePulse;
       float meridionalNode = sin(uGlobePulse * 0.75 + aPhase * 1.7 + position.y * 2.4) * (0.07 + 0.10 * isSpark);
-      float rotAngle = uGlobeRotation * layerSpinRate + orbitDrift + meridionalNode;
+      float pointerSpin = uPointerNdc.x * (0.24 + isForeground * 0.12);
+      float rotAngle = uGlobeRotation * layerSpinRate + orbitDrift + meridionalNode + pointerSpin;
       float cR = cos(rotAngle);
       float sR = sin(rotAngle);
       vec3 gRot = vec3(
@@ -111,8 +116,9 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
         position.y,
         -position.x * sR + position.z * cR
       );
-      float tiltC = 0.970;
-      float tiltS = 0.242;
+      float tiltPitch = 0.24 - uPointerNdc.y * 0.11;
+      float tiltC = cos(tiltPitch);
+      float tiltS = sin(tiltPitch);
       vec3 gTilted = vec3(
         gRot.x,
         gRot.y * tiltC - gRot.z * tiltS,
@@ -143,7 +149,7 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
       gl_Position = projectionMatrix * mvGlobe;
 
       float meridianWave = pow(max(0.0, 0.5 + 0.5 * cos(gTilted.y * 3.2 - uGlobePulse * 1.35)), 2.0);
-      float globeWaveBoost = 1.0 + meridianWave * 0.40 * (1.0 - isMist);
+      float globeWaveBoost = 1.0 + (meridianWave * 0.40 + uPointerWake * 0.16) * (1.0 - isMist);
       float globeFormationFade = 0.68 + 0.32 * smoothstep01(0.0, 0.55, formEase);
       float themeGlobeScale = uIsDark > 0.5 ? (uIsMobile > 0.5 ? 0.82 : 0.84) : (uIsMobile > 0.5 ? 0.54 : 0.62);
       float mistCalm = isMist > 0.5 ? (uIsMobile > 0.5 ? 0.42 : 0.65) : 1.0;
@@ -172,7 +178,7 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
     vec4 rowWeights = sampleLutRow(2.0, evalYNorm);  // distW, appW, expW, contW
     vec4 row3D = sampleLutRow(3.0, evalYNorm);       // horizonT, footerFade, zDepthSpan, stageCode
 
-    float keepThresh = min(1.0, rowProps.z * 1.15 + row3D.x * 0.72);
+    float keepThresh = min(1.0, rowProps.z * mix(1.15, 1.65, uIsMobile) + row3D.x * 0.72);
     if (isRiverActive && aKeep > keepThresh) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       gl_PointSize = 0.0;
@@ -207,8 +213,8 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
       uIsMobile
     );
     float localHalfWidthNorm = max(
-      mix(0.014, 0.048, uIsMobile),
-      (rowProps.y / branchCompression) * (mix(0.36, 0.52, uIsMobile) + contW * 1.15)
+      mix(0.014, 0.098, uIsMobile),
+      (rowProps.y / branchCompression) * (mix(0.36, 0.78, uIsMobile) + contW * 1.15)
     );
 
     // Layer-specific strand layout
@@ -221,14 +227,14 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
     float waveA = sin(evalYNorm * 46.0 - uTime * 0.95 + strandPhi);
     float waveB = cos(evalYNorm * 22.0 + uTime * 0.52 - strandPhi * 1.25);
 
-    float spreadRatio = 0.56;
-    float waveRatio = 0.40;
-    float scatterWeight = 0.24;
+    float spreadRatio = mix(0.56, 0.72, uIsMobile);
+    float waveRatio = mix(0.40, 0.52, uIsMobile);
+    float scatterWeight = mix(0.24, 0.30, uIsMobile);
 
     if (isCore > 0.5 || isSpark > 0.5) {
-      spreadRatio = 0.18;
-      waveRatio = 0.24;
-      scatterWeight = 0.055;
+      spreadRatio = mix(0.18, 0.44, uIsMobile);
+      waveRatio = mix(0.24, 0.42, uIsMobile);
+      scatterWeight = mix(0.055, 0.14, uIsMobile);
     } else if (isForeground > 0.5) {
       spreadRatio = 0.72;
       waveRatio = 0.46;
@@ -280,12 +286,13 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
       riverZ = (-0.55 + zWave * 0.22) * zSpan;
     }
 
-    // Persistent 10-tap 3D spatial wake trail
+    // Persistent 10-tap 3D spatial wake trail with fluid parting & subtle energy shimmer
     float wakeActiveMask = smoothstep01(0.35, 0.95, uMorphProgress);
-    if (rowProps.w > 0.02 && wakeActiveMask > 0.01) {
+    float wakeGlowBoost = 0.0;
+    if (uHasActiveWake > 0.5 && rowProps.w > 0.02 && wakeActiveMask > 0.01) {
       vec2 wakeSumXY = vec2(0.0);
       float wakeSumZ = 0.0;
-      float wakeRadius = 1.65;
+      float wakeRadius = 1.95;
       for (int k = 0; k < ${WAKE_TRAIL_SLOTS}; k += 1) {
         vec4 wp = uWakePos[k];
         if (wp.w > 0.01) {
@@ -298,19 +305,20 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
             vec2 tang = vec2(-dir.y, dir.x);
             float swirlSign = (wv.x * dir.y - wv.y * dir.x) >= 0.0 ? 1.0 : -1.0;
             float str = env * wp.w * rowProps.w * wakeActiveMask;
-            wakeSumXY += dir * (0.16 * str) + tang * (0.11 * wv.z * str * swirlSign);
-            wakeSumZ += sin(dist * 3.2 - wv.w * 4.0) * 0.18 * str;
+            wakeSumXY += dir * (0.24 * str) + tang * (0.18 * (0.3 + wv.z) * str * swirlSign);
+            wakeSumZ += sin(dist * 3.0 - wv.w * 4.2) * 0.24 * str;
+            wakeGlowBoost = max(wakeGlowBoost, str * 0.16);
           }
         }
       }
-      // Bounded displacement matching PointerField bounds
+      // Bounded displacement matching PointerField safety guarantees
       float mag = length(wakeSumXY);
-      if (mag > 0.32) {
-        wakeSumXY *= 0.32 / mag;
+      if (mag > 0.48) {
+        wakeSumXY *= 0.48 / mag;
       }
       riverX += wakeSumXY.x;
-      riverY += wakeSumXY.y * 0.72;
-      riverZ += clamp(wakeSumZ, -0.28, 0.28);
+      riverY += wakeSumXY.y * 0.78;
+      riverZ += clamp(wakeSumZ, -0.34, 0.34);
     }
 
     vec3 worldPos = vec3(riverX, riverY, riverZ);
@@ -320,7 +328,7 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
       ? (0.68 + 0.32 * (0.5 + 0.5 * sin(uTime * 0.92 + aPhase * 1.7)))
       : 1.0;
     float pulseBoost = abs(row3D.w - uPulseStageCode) < 0.4 ? uPulseIntensity * 0.25 : 0.0;
-    float baseStageOpacity = rowProps.x + pulseBoost;
+    float baseStageOpacity = rowProps.x + pulseBoost + wakeGlowBoost;
     float horizonLift = smoothstep01(0.05, 0.72, horizonT);
     float stageOpacity = mix(baseStageOpacity, max(baseStageOpacity, 0.76), horizonLift);
     float mobileHeroCalm = mix(1.0, 0.86, uIsMobile * step(row3D.w, 0.4));
@@ -390,7 +398,7 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
 
       // Internal intelligence energy wave traveling meridionally across the sphere
       float meridianWave = pow(max(0.0, 0.5 + 0.5 * cos(gTilted.y * 3.2 - uGlobePulse * 1.35)), 2.0);
-      float globeWaveBoost = 1.0 + meridianWave * 0.40 * (1.0 - isMist);
+      float globeWaveBoost = 1.0 + (meridianWave * 0.40 + uPointerWake * 0.16) * (1.0 - isMist);
       float globeFormationFade = 0.68 + 0.32 * smoothstep01(0.0, 0.55, formEase);
       float themeGlobeScale = uIsDark > 0.5 ? (uIsMobile > 0.5 ? 0.82 : 0.84) : (uIsMobile > 0.5 ? 0.54 : 0.62);
       float mistCalm = isMist > 0.5 ? (uIsMobile > 0.5 ? 0.42 : 0.65) : 1.0;
@@ -417,7 +425,7 @@ export const RIVER_VERTEX_SHADER = /* glsl */ `
 
     float camDist = max(1.5, -mvPos.z);
     float distAtten = 10.2 / camDist;
-    float ptSize = aSize * uDpr * uSizeScale * distAtten * sizeFactor;
+    float ptSize = aSize * uDpr * uSizeScale * distAtten * sizeFactor * mix(1.0, 1.24, uIsMobile);
     if (isMist > 0.5) {
       ptSize = min(ptSize, (uIsMobile > 0.5 ? 24.0 : 44.0) * uDpr);
     }
@@ -480,3 +488,191 @@ export const RIVER_FRAGMENT_SHADER = /* glsl */ `
     gl_FragColor = vec4(col, shapeAlpha * vAlpha * uThemeAlpha);
   }
 `;
+
+export interface RiverShaderUniformSeed {
+  lutTexture: THREE.DataTexture;
+  simTimeSec: number;
+  flowOffset: number;
+  viewTopNorm?: number;
+  viewSpanNorm?: number;
+  dpr: number;
+  sizeScale: number;
+  worldHalfW?: number;
+  worldHalfH?: number;
+  breath: number;
+  pulseStageCode?: number;
+  pulseIntensity?: number;
+  isMobile: boolean;
+  enableForeground: boolean;
+  formationProgress: number;
+  morphProgress: number;
+  globeRotation: number;
+  globePulse: number;
+  globeCenterX: number;
+  globeCenterY: number;
+  globeRadius: number;
+  globeAlphaScale: number;
+  wakePositions: THREE.Vector4[];
+  wakeVelocities: THREE.Vector4[];
+  pointerNdcX?: number;
+  pointerNdcY?: number;
+  pointerWake?: number;
+  hasActiveWake?: number;
+  coreColor: string;
+  sparkColor: string;
+  haloColor: string;
+  themeAlpha: number;
+  isDark: boolean;
+}
+
+export interface RiverShaderUniformMap {
+  [uniform: string]: THREE.IUniform<unknown>;
+  uSplineLut: THREE.IUniform<THREE.DataTexture>;
+  uTime: THREE.IUniform<number>;
+  uFlowOffset: THREE.IUniform<number>;
+  uViewTopNorm: THREE.IUniform<number>;
+  uViewSpanNorm: THREE.IUniform<number>;
+  uDpr: THREE.IUniform<number>;
+  uSizeScale: THREE.IUniform<number>;
+  uWorldHalfW: THREE.IUniform<number>;
+  uWorldHalfH: THREE.IUniform<number>;
+  uBreath: THREE.IUniform<number>;
+  uPulseStageCode: THREE.IUniform<number>;
+  uPulseIntensity: THREE.IUniform<number>;
+  uIsMobile: THREE.IUniform<number>;
+  uEnableForeground: THREE.IUniform<number>;
+  uFormationProgress: THREE.IUniform<number>;
+  uMorphProgress: THREE.IUniform<number>;
+  uGlobeRotation: THREE.IUniform<number>;
+  uGlobePulse: THREE.IUniform<number>;
+  uGlobeCenter: THREE.IUniform<THREE.Vector2>;
+  uGlobeRadius: THREE.IUniform<number>;
+  uGlobeAlphaScale: THREE.IUniform<number>;
+  uWakePos: THREE.IUniform<THREE.Vector4[]>;
+  uWakeVel: THREE.IUniform<THREE.Vector4[]>;
+  uPointerNdc: THREE.IUniform<THREE.Vector2>;
+  uPointerWake: THREE.IUniform<number>;
+  uHasActiveWake: THREE.IUniform<number>;
+  uCoreColor: THREE.IUniform<THREE.Color>;
+  uSparkColor: THREE.IUniform<THREE.Color>;
+  uHaloColor: THREE.IUniform<THREE.Color>;
+  uThemeAlpha: THREE.IUniform<number>;
+  uIsDark: THREE.IUniform<number>;
+}
+
+/**
+ * Canonical ShaderMaterial uniform initializer guaranteeing 100% parity
+ * with all uniforms declared in RIVER_VERTEX_SHADER & RIVER_FRAGMENT_SHADER.
+ */
+export function createRiverShaderUniforms(
+  seed: RiverShaderUniformSeed,
+): RiverShaderUniformMap {
+  return {
+    uSplineLut: { value: seed.lutTexture },
+    uTime: { value: seed.simTimeSec },
+    uFlowOffset: { value: seed.flowOffset },
+    uViewTopNorm: { value: seed.viewTopNorm ?? 0 },
+    uViewSpanNorm: { value: seed.viewSpanNorm ?? 0.14 },
+    uDpr: { value: seed.dpr },
+    uSizeScale: { value: seed.sizeScale },
+    uWorldHalfW: { value: seed.worldHalfW ?? 5 },
+    uWorldHalfH: { value: seed.worldHalfH ?? 3.8 },
+    uBreath: { value: seed.breath },
+    uPulseStageCode: { value: seed.pulseStageCode ?? 99 },
+    uPulseIntensity: { value: seed.pulseIntensity ?? 0 },
+    uIsMobile: { value: seed.isMobile ? 1 : 0 },
+    uEnableForeground: { value: seed.enableForeground ? 1 : 0 },
+    uFormationProgress: { value: seed.formationProgress },
+    uMorphProgress: { value: seed.morphProgress },
+    uGlobeRotation: { value: seed.globeRotation },
+    uGlobePulse: { value: seed.globePulse },
+    uGlobeCenter: { value: new THREE.Vector2(seed.globeCenterX, seed.globeCenterY) },
+    uGlobeRadius: { value: seed.globeRadius },
+    uGlobeAlphaScale: { value: seed.globeAlphaScale },
+    uWakePos: { value: seed.wakePositions },
+    uWakeVel: { value: seed.wakeVelocities },
+    uPointerNdc: { value: new THREE.Vector2(seed.pointerNdcX ?? 0, seed.pointerNdcY ?? 0) },
+    uPointerWake: { value: seed.pointerWake ?? 0 },
+    uHasActiveWake: { value: seed.hasActiveWake ?? 0 },
+    uCoreColor: { value: new THREE.Color(seed.coreColor) },
+    uSparkColor: { value: new THREE.Color(seed.sparkColor) },
+    uHaloColor: { value: new THREE.Color(seed.haloColor) },
+    uThemeAlpha: { value: seed.themeAlpha },
+    uIsDark: { value: seed.isDark ? 1 : 0 },
+  };
+}
+
+/**
+ * Ensures any recreated or HMR-preserved ShaderMaterial has every uniform key initialized.
+ * Returns the typed uniform map so frame updates never dereference undefined uniform slots.
+ */
+export function ensureRiverShaderUniforms(
+  uniforms: Record<string, THREE.IUniform<unknown>>,
+  fallbackTex: THREE.DataTexture,
+): RiverShaderUniformMap {
+  let repaired = false;
+  if (!uniforms.uSplineLut) {
+    uniforms.uSplineLut = { value: fallbackTex };
+    repaired = true;
+  }
+  if (!uniforms.uWakePos || !uniforms.uWakeVel) {
+    const fallbackWake = createWakeTrailState();
+    uniforms.uWakePos = uniforms.uWakePos ?? { value: fallbackWake.positions };
+    uniforms.uWakeVel = uniforms.uWakeVel ?? { value: fallbackWake.velocities };
+    repaired = true;
+  }
+  const vec2Defaults: readonly (readonly [string, number, number])[] = [
+    ["uGlobeCenter", 0, 0],
+    ["uPointerNdc", 0, 0],
+  ];
+  for (const [key, x, y] of vec2Defaults) {
+    if (!uniforms[key]) {
+      uniforms[key] = { value: new THREE.Vector2(x, y) };
+      repaired = true;
+    }
+  }
+  const colorDefaults: readonly (readonly [string, string])[] = [
+    ["uCoreColor", "#c7f36b"],
+    ["uSparkColor", "#f4ffe0"],
+    ["uHaloColor", "#8fc441"],
+  ];
+  for (const [key, hex] of colorDefaults) {
+    if (!uniforms[key]) {
+      uniforms[key] = { value: new THREE.Color(hex) };
+      repaired = true;
+    }
+  }
+  const scalarDefaults: readonly (readonly [string, number])[] = [
+    ["uTime", 0],
+    ["uFlowOffset", 0],
+    ["uViewTopNorm", 0],
+    ["uViewSpanNorm", 0.14],
+    ["uDpr", 1],
+    ["uSizeScale", 1],
+    ["uWorldHalfW", 5],
+    ["uWorldHalfH", 3.8],
+    ["uBreath", 1],
+    ["uPulseStageCode", 99],
+    ["uPulseIntensity", 0],
+    ["uIsMobile", 0],
+    ["uEnableForeground", 1],
+    ["uFormationProgress", 1],
+    ["uMorphProgress", 0],
+    ["uGlobeRotation", 0],
+    ["uGlobePulse", 0],
+    ["uGlobeRadius", 1],
+    ["uGlobeAlphaScale", 0.8],
+    ["uPointerWake", 0],
+    ["uHasActiveWake", 0],
+    ["uThemeAlpha", 0.85],
+    ["uIsDark", 1],
+  ];
+  for (const [key, val] of scalarDefaults) {
+    if (!uniforms[key]) {
+      uniforms[key] = { value: val };
+      repaired = true;
+    }
+  }
+  void repaired;
+  return uniforms as RiverShaderUniformMap;
+}

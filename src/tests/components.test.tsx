@@ -5,6 +5,7 @@ import { NavigationMenu } from "@/components/layout/navigation-menu";
 import { AcademySection } from "@/components/marketing/academy-section";
 import { AdaptiveIntelligenceSection } from "@/components/marketing/adaptive-intelligence-section";
 import { DeviceShowcaseSection } from "@/components/marketing/device-showcase-section";
+import { FinalCtaSection } from "@/components/marketing/final-cta-section";
 import { HowItWorksSection } from "@/components/marketing/how-it-works-section";
 import {
   HERO_PROMPT_SCENARIOS,
@@ -15,9 +16,28 @@ import {
 } from "@/components/marketing/hero-simulation";
 import { HeroSection } from "@/components/marketing/hero-section";
 import { PlaygroundSection } from "@/components/marketing/playground-section";
+import { PricingSection } from "@/components/marketing/pricing-section";
+import { SiteFooter } from "@/components/marketing/site-footer";
+import { PromptLibraryApp } from "@/components/prompt-library/prompt-library-app";
 import { NexoraWorkspacePreview } from "@/components/marketing/workspace-preview";
 import { WorkspaceShowcaseSection } from "@/components/marketing/workspace-showcase-section";
+import { ADMIN_PRICING_PLANS, resolvePlanPriceView } from "@/config/pricing";
+import {
+  DEMO_PROMPT_LIBRARY_TEMPLATES,
+  PROMPT_LIBRARY_CATEGORIES,
+} from "@/config/prompt-library";
+import {
+  readPlaygroundLibraryHandoff,
+  readWorkspaceLibraryHandoff,
+  writePlaygroundLibraryHandoff,
+  writeWorkspaceLibraryHandoff,
+} from "@/lib/prompt-library-handoff";
 import { NexoraProviders } from "@/components/providers/nexora-providers";
+import {
+  CancellableTimeline,
+  DEMO_TIMINGS,
+  canRunAutomaticDemo,
+} from "@/components/marketing/workspace-demo-lifecycle";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 
@@ -270,10 +290,10 @@ describe("NEXORA core UI and interactive marketing sections", () => {
     vi.useFakeTimers();
     const consoleErrorSpy = vi
       .spyOn(console, "error")
-      .mockImplementation(() => {});
+      .mockImplementation(() => { });
     const consoleWarnSpy = vi
       .spyOn(console, "warn")
-      .mockImplementation(() => {});
+      .mockImplementation(() => { });
 
     function Harness() {
       const [paused, setPaused] = useState(false);
@@ -584,7 +604,8 @@ describe("NEXORA core UI and interactive marketing sections", () => {
     expect(screen.getByText(/demo queued/i)).toBeTruthy();
   });
 
-  it("renders NEXORA AI Workspace showcase matching reference structure with interactive controls", () => {
+  it("renders compact NEXORA AI Workspace interactive simulation, cursor demo controls, and tabbed drawers", async () => {
+    vi.useFakeTimers();
     render(
       <NexoraProviders>
         <WorkspaceShowcaseSection />
@@ -599,24 +620,764 @@ describe("NEXORA core UI and interactive marketing sections", () => {
       }),
     ).toBeTruthy();
     expect(screen.getByTestId("workspace-showcase-app")).toBeTruthy();
-    expect(screen.getByText("Intelligent Prompt Input")).toBeTruthy();
-    expect(screen.getByText("Refinement Preview")).toBeTruthy();
-    expect(screen.getByText("Requirement Discovery")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^new project$/i })).toBeTruthy();
+    expect(screen.getByText("Structured Prompt Input")).toBeTruthy();
+    expect(screen.getByText("Live Prompt Coach")).toBeTruthy();
+    expect(screen.getByText("Discovery & Iteration")).toBeTruthy();
 
-    // Verify task shortcut updates Prompt Input & Refinement Preview
-    fireEvent.click(screen.getByRole("button", { name: /analyze a document/i }));
-    const promptArea = screen.getByLabelText(/ai workspace prompt input/i) as HTMLTextAreaElement;
-    expect(promptArea.value).toMatch(/summarize our q4 product research interviews/i);
+    // Open project dropdown to confirm isolated New Project creator exists cleanly
+    fireEvent.click(screen.getByRole("button", { name: /switch active workspace project/i }));
+    expect(screen.getByText("New Project")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /switch active workspace project/i }));
 
-    // Verify Prompt Coach tabs & Requirement edit cycle
-    fireEvent.click(screen.getByRole("tab", { name: /structure/i }));
-    expect(screen.getByText(/1\. goal & domain/i)).toBeTruthy();
+    // Empty prompt shows accessible validation alert
+    const promptArea = screen.getByLabelText(/your goal/i) as HTMLTextAreaElement;
+    fireEvent.change(promptArea, { target: { value: "   " } });
+    fireEvent.click(screen.getByRole("button", { name: /refine and run prompt/i }));
+    expect(screen.getByRole("alert")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: /edit project type/i }));
-    expect(screen.getByText("Full-Stack SaaS MVP")).toBeTruthy();
+    // Selecting Productivity scope loads its default prompt & updates Coach metadata
+    fireEvent.click(screen.getByRole("button", { name: /^productivity$/i }));
+    expect(promptArea.value).toMatch(/design a responsive dashboard for my business/i);
 
-    fireEvent.click(screen.getByRole("button", { name: /use this prompt/i }));
-    expect(screen.getByRole("button", { name: /prompt applied/i })).toBeTruthy();
+    // Run button progresses visibly through all 4 Requirement Discovery stages
+    fireEvent.click(screen.getByRole("button", { name: /refine and run prompt/i }));
+    expect(
+      screen.getByTestId("workspace-discovery-progress").getAttribute("data-discovery-stage"),
+    ).toBe("understanding");
+
+    act(() => {
+      vi.advanceTimersByTime(210);
+    });
+    expect(
+      screen.getByTestId("workspace-discovery-progress").getAttribute("data-discovery-stage"),
+    ).toBe("identifying");
+
+    act(() => {
+      vi.advanceTimersByTime(210);
+    });
+    expect(
+      screen.getByTestId("workspace-discovery-progress").getAttribute("data-discovery-stage"),
+    ).toBe("structuring");
+
+    act(() => {
+      vi.advanceTimersByTime(210);
+    });
+    expect(
+      screen.getByTestId("workspace-discovery-progress").getAttribute("data-discovery-stage"),
+    ).toBe("preparing");
+
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+    expect(
+      screen.getByTestId("workspace-discovery-progress").getAttribute("data-discovery-stage"),
+    ).toBe("completed");
+
+    // Verify Prompt Coach tabs, Editable Improved Prompt, Copy, Discovery Drawer & Output Drawer
+    fireEvent.click(screen.getByRole("tab", { name: /^structure$/i }));
+    expect(screen.getByText(/1\. decision kpis/i)).toBeTruthy();
+
+    const improvedEditor = screen.getByLabelText(/editable improved prompt/i) as HTMLTextAreaElement;
+    fireEvent.change(improvedEditor, {
+      target: { value: `${improvedEditor.value}\nCustom Check: Verify keyboard traps.` },
+    });
+    expect(improvedEditor.value).toMatch(/Verify keyboard traps/i);
+
+    fireEvent.click(screen.getByRole("button", { name: /copy prompt/i }));
+    expect(screen.getByText(/copied!/i)).toBeTruthy();
+
+    // Switch right inspector drawer to Discovery tab and edit Quality bar
+    fireEvent.click(screen.getByRole("tab", { name: /^discovery$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /edit quality bar/i }));
+    expect(screen.getByText("Scannable Tabular Metrics")).toBeTruthy();
+
+    // Switch right inspector drawer to Output tab & verify Simulated Output notice
+    fireEvent.click(screen.getByRole("tab", { name: /^output$/i }));
+    expect(screen.getByTestId("workspace-workflow-output")).toBeTruthy();
+    expect(screen.getByText(/simulated output · local demo/i)).toBeTruthy();
+
+    // Test Replay Demo starts animated cursor walkthrough & Pause Demo pauses cleanly
+    const replayBtn = screen.getByRole("button", { name: /replay demo/i });
+    fireEvent.click(replayBtn);
+    expect(screen.getByTestId("workspace-showcase-app").getAttribute("data-demo-status")).toBe("initializing");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+    expect(screen.getByTestId("workspace-showcase-app").getAttribute("data-demo-status")).toBe("playing");
+    expect(screen.getByTestId("workspace-demo-cursor")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /pause demo/i }));
+    expect(screen.getByTestId("workspace-showcase-app").getAttribute("data-demo-status")).toBe("paused");
+
+    fireEvent.click(screen.getByRole("button", { name: /^reset$/i }));
+    expect(promptArea.value).toMatch(/next\.js app for an online learning platform/i);
+    vi.useRealTimers();
+  });
+
+  it("autoplays on viewport entry, loops continuously, cancels on exit/tab hide, and cleans up on unmount", async () => {
+    vi.useFakeTimers();
+
+    const OriginalIntersectionObserver = window.IntersectionObserver;
+    let observerCb: ((entries: IntersectionObserverEntry[]) => void) | null = null;
+    class ControlledObserver {
+      constructor(cb: (entries: IntersectionObserverEntry[]) => void) {
+        observerCb = cb;
+      }
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    }
+    (window as unknown as Record<string, unknown>).IntersectionObserver =
+      ControlledObserver;
+    (globalThis as unknown as Record<string, unknown>).IntersectionObserver =
+      ControlledObserver;
+
+    // 1. Unit contract for CancellableTimeline & canRunAutomaticDemo
+    expect(
+      canRunAutomaticDemo({
+        inViewport: true,
+        tabVisible: true,
+        prefersReducedMotion: false,
+        userTakenOver: false,
+      }),
+    ).toBe(true);
+    expect(
+      canRunAutomaticDemo({
+        inViewport: false,
+        tabVisible: true,
+        prefersReducedMotion: false,
+        userTakenOver: false,
+      }),
+    ).toBe(false);
+
+    const tl = new CancellableTimeline();
+    const epoch1 = tl.beginNewRun();
+    let staleResolved = false;
+    void tl.wait(500, epoch1).then((ok) => {
+      if (ok) staleResolved = true;
+    });
+    expect(tl.activeTimerCount).toBe(1);
+    tl.cancelAll();
+    expect(tl.activeTimerCount).toBe(0);
+    await act(async () => {
+      vi.advanceTimersByTime(600);
+      await Promise.resolve();
+    });
+    expect(staleResolved).toBe(false);
+
+    const { unmount } = render(
+      <NexoraProviders>
+        <WorkspaceShowcaseSection />
+      </NexoraProviders>,
+    );
+
+    const wsApp = screen.getByTestId("workspace-showcase-app");
+    expect(wsApp.getAttribute("data-demo-status")).toBe("idle");
+
+    // 2. Scroll into viewport -> automatically starts Loop #1 without clicking Replay Demo
+    act(() => {
+      observerCb?.([
+        {
+          isIntersecting: true,
+          intersectionRatio: 0.5,
+          intersectionRect: { height: 300 } as DOMRectReadOnly,
+        } as IntersectionObserverEntry,
+      ]);
+    });
+    expect(wsApp.getAttribute("data-demo-status")).toBe("initializing");
+    expect(wsApp.getAttribute("data-demo-cycle")).toBe("1");
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(DEMO_TIMINGS.initResetMs + 20);
+    });
+    expect(wsApp.getAttribute("data-demo-status")).toBe("playing");
+
+    // 3. Advance through full cycle into Loop #2 automatically
+    const fullCycleMs =
+      DEMO_TIMINGS.moveToScopeMs +
+      DEMO_TIMINGS.clickPulseMs +
+      DEMO_TIMINGS.moveToComposerMs +
+      DEMO_TIMINGS.typingStepsCount * DEMO_TIMINGS.typingStepMs +
+      DEMO_TIMINGS.postTypingPauseMs +
+      DEMO_TIMINGS.moveToRunMs +
+      4 * DEMO_TIMINGS.stageStepMs +
+      DEMO_TIMINGS.moveToCoachMs +
+      DEMO_TIMINGS.holdCoachMs +
+      DEMO_TIMINGS.moveToCompareMs +
+      DEMO_TIMINGS.clickPulseMs +
+      DEMO_TIMINGS.completingHoldMs +
+      DEMO_TIMINGS.resettingGapMs +
+      DEMO_TIMINGS.initResetMs +
+      80;
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(fullCycleMs);
+    });
+    expect(Number(wsApp.getAttribute("data-demo-cycle"))).toBeGreaterThanOrEqual(2);
+
+    // 4. Leave viewport -> immediately stops cursor & cancels timers (zero hidden typing)
+    act(() => {
+      observerCb?.([
+        {
+          isIntersecting: false,
+          intersectionRatio: 0,
+          intersectionRect: { height: 0 } as DOMRectReadOnly,
+        } as IntersectionObserverEntry,
+      ]);
+    });
+    expect(wsApp.getAttribute("data-demo-status")).toBe("idle");
+    expect(screen.queryByTestId("workspace-demo-cursor")).toBeNull();
+    const promptValAfterExit = (
+      screen.getByLabelText(/your goal/i) as HTMLTextAreaElement
+    ).value;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(
+      (screen.getByLabelText(/your goal/i) as HTMLTextAreaElement).value,
+    ).toBe(promptValAfterExit);
+
+    // 5. Re-enter viewport -> starts fresh Loop #3
+    const cycleBeforeReentry = Number(wsApp.getAttribute("data-demo-cycle"));
+    act(() => {
+      observerCb?.([
+        {
+          isIntersecting: true,
+          intersectionRatio: 0.4,
+          intersectionRect: { height: 260 } as DOMRectReadOnly,
+        } as IntersectionObserverEntry,
+      ]);
+    });
+    expect(Number(wsApp.getAttribute("data-demo-cycle"))).toBe(cycleBeforeReentry + 1);
+
+    // 6. Browser tab hidden pauses; visible restarts cleanly
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "hidden",
+    });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(wsApp.getAttribute("data-demo-status")).toBe("paused");
+
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "visible",
+    });
+    const cycleBeforeTabReturn = Number(wsApp.getAttribute("data-demo-cycle"));
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(Number(wsApp.getAttribute("data-demo-cycle"))).toBe(cycleBeforeTabReturn + 1);
+
+    // 7. Unmount cleans up all active timers
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+    (window as unknown as Record<string, unknown>).IntersectionObserver =
+      OriginalIntersectionObserver;
+    (globalThis as unknown as Record<string, unknown>).IntersectionObserver =
+      OriginalIntersectionObserver;
+    vi.useRealTimers();
+  });
+
+  it("drives sequential 3D Academy card progression, manual click coordination, keyboard nav, tab pause, and reduced motion", async () => {
+    vi.useFakeTimers();
+    let observerCb: ((entries: IntersectionObserverEntry[]) => void) | null = null;
+    const OriginalIntersectionObserver = window.IntersectionObserver;
+    const OriginalMatchMedia = window.matchMedia;
+
+    class MockObserver {
+      constructor(cb: (entries: IntersectionObserverEntry[]) => void) {
+        observerCb = cb;
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+
+    (window as unknown as Record<string, unknown>).IntersectionObserver = MockObserver;
+    (globalThis as unknown as Record<string, unknown>).IntersectionObserver = MockObserver;
+
+    const { container, unmount } = render(
+      <NexoraProviders>
+        <AcademySection />
+      </NexoraProviders>,
+    );
+
+    const section = container.querySelector("#academy") as HTMLElement;
+    const stack = screen.getByTestId("academy-card-stack");
+
+    // 1. Initial state: Beginner foreground (depthSlot=0), dashboard cards visible
+    expect(stack.getAttribute("data-active-tier")).toBe("beginner");
+    expect(screen.getByTestId("academy-depth-card-beginner").getAttribute("data-depth-slot")).toBe("0");
+    expect(screen.getByTestId("academy-depth-card-master").getAttribute("data-depth-slot")).toBe("4");
+    expect(screen.getByText("Beginner Track")).toBeTruthy();
+    expect(screen.getByText("Practical Challenge")).toBeTruthy();
+    expect(screen.getByText("Prompt Exercise")).toBeTruthy();
+    expect(screen.getByText("Quiz Check")).toBeTruthy();
+    expect(screen.getByText("Milestone")).toBeTruthy();
+
+    // 2. Before entering viewport, cycling is paused
+    expect(section.getAttribute("data-auto-cycling")).toBe("false");
+
+    // 3. Enter viewport -> cycles sequentially 0 -> 1 -> 2 -> 3 -> 4 -> 0 every 2600ms
+    act(() => {
+      observerCb?.([
+        {
+          isIntersecting: true,
+          intersectionRatio: 0.4,
+          intersectionRect: { height: 240 } as DOMRectReadOnly,
+        } as IntersectionObserverEntry,
+      ]);
+    });
+    expect(section.getAttribute("data-auto-cycling")).toBe("true");
+
+    const expectedOrder = ["intermediate", "advanced", "pro", "master", "beginner"];
+    for (const nextId of expectedOrder) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2600);
+      });
+      expect(stack.getAttribute("data-active-tier")).toBe(nextId);
+    }
+
+    // 4. Hovering the card stack pauses sequential progression cleanly
+    fireEvent.mouseEnter(stack);
+    expect(section.getAttribute("data-auto-cycling")).toBe("false");
+    fireEvent.mouseLeave(stack);
+    expect(section.getAttribute("data-auto-cycling")).toBe("true");
+
+    // 5. Clicking a card in the 3D stack stops auto-cycling & jumps directly
+    fireEvent.click(screen.getByTestId("academy-depth-card-advanced"));
+    expect(stack.getAttribute("data-active-tier")).toBe("advanced");
+    expect(screen.getByText("Advanced Track")).toBeTruthy();
+    expect(section.getAttribute("data-auto-cycling")).toBe("false");
+    expect(screen.getByRole("button", { name: /resume sequential card progression/i })).toBeTruthy();
+
+    // 6. Keyboard ArrowRight advances from Advanced -> Pro
+    const advTab = screen.getByRole("tab", { name: /advanced/i });
+    fireEvent.keyDown(advTab, { key: "ArrowRight" });
+    expect(stack.getAttribute("data-active-tier")).toBe("pro");
+    expect(screen.getByText("Pro Track")).toBeTruthy();
+
+    // 7. Clicking Resume Auto re-enables sequential progression & hides on tab background
+    fireEvent.click(screen.getByRole("button", { name: /resume sequential card progression/i }));
+    expect(section.getAttribute("data-auto-cycling")).toBe("true");
+
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "hidden",
+    });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(section.getAttribute("data-auto-cycling")).toBe("false");
+
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "visible",
+    });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(section.getAttribute("data-auto-cycling")).toBe("true");
+
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+
+    // 8. Prefers-reduced-motion disables automatic progression & hides cycle toggle
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes("prefers-reduced-motion"),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    const reducedRender = render(
+      <NexoraProviders>
+        <AcademySection />
+      </NexoraProviders>,
+    );
+    const reducedSection = reducedRender.container.querySelector("#academy") as HTMLElement;
+    act(() => {
+      observerCb?.([
+        {
+          isIntersecting: true,
+          intersectionRatio: 0.5,
+          intersectionRect: { height: 260 } as DOMRectReadOnly,
+        } as IntersectionObserverEntry,
+      ]);
+    });
+    expect(reducedSection.getAttribute("data-auto-cycling")).toBe("false");
+    expect(
+      screen.queryByRole("button", { name: /sequential card progression/i }),
+    ).toBeNull();
+    reducedRender.unmount();
+
+    window.matchMedia = OriginalMatchMedia;
+    (window as unknown as Record<string, unknown>).IntersectionObserver =
+      OriginalIntersectionObserver;
+    (globalThis as unknown as Record<string, unknown>).IntersectionObserver =
+      OriginalIntersectionObserver;
+    vi.useRealTimers();
+  });
+
+  it("switches Playground presets, all 3 strategy variations, keyboard tabs, and localStorage persistence safely", () => {
+    window.localStorage.clear();
+
+    const firstRender = render(
+      <NexoraProviders>
+        <PlaygroundSection />
+      </NexoraProviders>,
+    );
+
+    // 1. Default preset & Concise Spec structured fields match specification
+    expect(
+      screen.getByText("Help me write a landing page for my study app."),
+    ).toBeTruthy();
+    expect(screen.getByTestId("playground-improved-panel").textContent).toContain(
+      "Draft a structured landing page outline for a spaced-repetition study app targeting university students.",
+    );
+    expect(
+      screen.getByText(/selected variation prompt \(concise spec\)/i),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestId("playground-variation-prompt").textContent,
+    ).toContain("Audience:");
+    expect(
+      screen.getByTestId("playground-output-behavior").textContent,
+    ).toContain("Produces a tight 5-block wireframe");
+
+    // 2. Switch across Structured Critique & Stepwise Plan + keyboard ArrowLeft/Right
+    const critiqueTab = screen.getByRole("tab", { name: /structured critique/i });
+    fireEvent.click(critiqueTab);
+    expect(critiqueTab.getAttribute("aria-selected")).toBe("true");
+    expect(
+      screen.getByTestId("playground-variation-prompt").textContent,
+    ).toContain("Missing requirements:");
+    expect(
+      screen.getByTestId("playground-output-behavior").textContent,
+    ).toContain("Audits missing product facts");
+
+    fireEvent.keyDown(critiqueTab, { key: "ArrowRight" });
+    const stepwiseTab = screen.getByRole("tab", { name: /stepwise plan/i });
+    expect(stepwiseTab.getAttribute("aria-selected")).toBe("true");
+    expect(
+      screen.getByTestId("playground-variation-prompt").textContent,
+    ).toContain("Step 1: Understand the goal:");
+    expect(
+      screen.getByTestId("playground-variation-prompt").textContent,
+    ).toContain("Step 5: Validate the result:");
+
+    // 3. Switch preset -> updates Original, Improved, and resets variation cleanly
+    fireEvent.click(
+      screen.getByRole("button", { name: /technical refactor brief/i }),
+    );
+    expect(
+      screen.getByText("Fix this React form so it validates better."),
+    ).toBeTruthy();
+    expect(screen.getByTestId("playground-improved-panel").textContent).toContain(
+      "aria-describedby",
+    );
+    expect(
+      screen.getByRole("tab", { name: /concise spec/i }).getAttribute("aria-selected"),
+    ).toBe("true");
+
+    // 4. Save two distinct preset:variant items to localStorage & persist across remount
+    fireEvent.click(screen.getByRole("button", { name: /save prompt/i }));
+    expect(screen.getByText(/saved prompts \(1\)/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: /structured critique/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save prompt/i }));
+    expect(screen.getByText(/saved prompts \(2\)/i)).toBeTruthy();
+
+    firstRender.unmount();
+
+    const remount = render(
+      <NexoraProviders>
+        <PlaygroundSection />
+      </NexoraProviders>,
+    );
+    expect(screen.getByText(/saved prompts \(2\)/i)).toBeTruthy();
+
+    // 5. Fallback message when localStorage write fails without throwing
+    const setItemSpy = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("QuotaExceededError");
+      });
+    fireEvent.click(screen.getByRole("button", { name: /save prompt/i }));
+    expect(screen.getByText(/storage unavailable/i)).toBeTruthy();
+    setItemSpy.mockRestore();
+
+    remount.unmount();
+    window.localStorage.clear();
+  });
+
+  it("renders Launch Plans (Free Explorer + AI Plus), Monthly/Yearly admin pricing toggle, Plan Comparison, and secure checkout contract", () => {
+    render(
+      <NexoraProviders>
+        <PricingSection />
+      </NexoraProviders>,
+    );
+
+    // 1. Only two launch tiers exist and default billing interval is Monthly
+    const monthlyBtn = screen.getByRole("button", { name: /^monthly$/i });
+    const yearlyBtn = screen.getByRole("button", { name: /^yearly$/i });
+    expect(monthlyBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(yearlyBtn.getAttribute("aria-pressed")).toBe("false");
+
+    // 2. Free Explorer renders ₹0 + Always free + START FREE badge
+    const freeCard = screen.getByTestId("pricing-card-free-explorer");
+    expect(freeCard.textContent).toContain("₹0");
+    expect(freeCard.textContent).toContain("Always free");
+    expect(freeCard.textContent).toContain("START FREE");
+    expect(freeCard.textContent).toContain("Configurable usage limits");
+
+    // 3. AI Plus displays admin-configurable price honestly (zero fabricated prices or fake savings)
+    const plusCard = screen.getByTestId("pricing-card-ai-plus");
+    expect(plusCard.textContent).toContain("Admin-configurable price");
+    expect(plusCard.textContent).toContain("Billed Monthly (configurable)");
+    expect(plusCard.textContent).not.toMatch(/save \d+%/i);
+
+    // 4. Switching to Yearly updates AI Plus billing label and cadence cleanly
+    fireEvent.click(yearlyBtn);
+    expect(yearlyBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(plusCard.textContent).toContain("Billed Yearly (configurable)");
+    expect(
+      screen.getByTestId("pricing-billing-cadence-label").textContent,
+    ).toBe("Annual billing");
+
+    // 5. Clicking Explore AI Plus does NOT simulate a payment or grant client-side entitlements
+    fireEvent.click(screen.getByTestId("pricing-cta-ai-plus"));
+    const statusPanel = screen.getByTestId("pricing-action-status");
+    expect(statusPanel.textContent).toContain("checkout not yet configured");
+    expect(statusPanel.textContent).toContain("ai-plus · yearly");
+
+    // 6. Configurable usage accordion expands server-policy restrictions cleanly
+    const freeUsageToggle = freeCard.querySelector(
+      'button[aria-controls="usage-details-free-explorer"]',
+    ) as HTMLButtonElement;
+    fireEvent.click(freeUsageToggle);
+    expect(freeCard.textContent).toContain("Daily usage limits apply");
+    expect(freeCard.textContent).toContain("No unlimited credits");
+
+    // 7. Plan Comparison reflects configured featureMatrix entries
+    const freeRow = screen.getByTestId("comparison-row-free-explorer");
+    const plusRow = screen.getByTestId("comparison-row-ai-plus");
+    expect(freeRow.textContent).toContain("Basic");
+    expect(freeRow.textContent).toContain("Beginner");
+    expect(freeRow.textContent).toContain("Essential");
+    expect(freeRow.textContent).toContain("Limited");
+    expect(plusRow.textContent).toContain("Expanded");
+    expect(plusRow.textContent).toContain("Full Access");
+    expect(plusRow.textContent).toContain("Persistent");
+
+    // 8. Admin-configured INR pricing calculates real INR formatting and verified annual savings only when present
+    const configuredAiPlus = {
+      ...ADMIN_PRICING_PLANS[1],
+      monthlyPriceAmount: 500,
+      yearlyPriceAmount: 4800,
+    };
+    const configuredMonthly = resolvePlanPriceView(configuredAiPlus, "monthly");
+    const configuredYearly = resolvePlanPriceView(configuredAiPlus, "yearly");
+    expect(configuredMonthly.headline).toBe("₹500");
+    expect(configuredYearly.headline).toBe("₹4,800");
+    expect(configuredYearly.savingsBadge).toBe("Save 20% annually");
+
+    // 9. Existing active user on Free Explorer cannot trigger duplicate subscription
+    render(
+      <NexoraProviders>
+        <PricingSection isAuthenticated currentUserPlanId="free-explorer" />
+      </NexoraProviders>,
+    );
+    expect(
+      screen.getByRole("button", { name: /current plan · free explorer/i }),
+    ).toHaveProperty("disabled", true);
+  });
+
+  it("FinalCtaSection renders all 5 ecosystem identities, sequential cards, identity strip, CTAs, and reduced-motion stability", () => {
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query === "(prefers-reduced-motion: reduce)",
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+
+    const { container } = render(
+      <NexoraProviders>
+        <FinalCtaSection />
+      </NexoraProviders>,
+    );
+
+    const section = container.querySelector("#get-started");
+    expect(section).toBeTruthy();
+    expect(section?.getAttribute("data-river-stage")).toBe("continuation");
+
+    // Headline, highlight & CTAs
+    expect(screen.getByText(/build better with ai\./i)).toBeTruthy();
+    expect(screen.getByText(/become better at ai\./i)).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /start for free/i }).getAttribute("href"),
+    ).toBe("#workspace");
+    expect(
+      screen
+        .getByRole("link", { name: /explore playground/i })
+        .getAttribute("href"),
+    ).toBe("#playground");
+
+    // Platform Identity Strip
+    const strip = screen.getByTestId("get-started-identity-strip");
+    expect(strip.textContent).toContain("One adaptive AI workspace");
+    for (const label of ["Build", "Learn", "Create", "Reuse"]) {
+      expect(strip.textContent).toContain(label);
+    }
+
+    // All 5 ecosystem cards: center NEXORA + 4 sequential orbital nodes
+    const eco = screen.getByTestId("get-started-ecosystem");
+    expect(eco.getAttribute("data-orbital-mode")).toBe("reduced");
+
+    const nexoraCard = screen.getByTestId("ecosystem-card-nexora");
+    expect(nexoraCard.textContent).toContain("NEXORA");
+    expect(nexoraCard.textContent).toContain("One adaptive AI ecosystem.");
+
+    const expectedNodes = [
+      {
+        id: "workspace",
+        order: "0",
+        href: "#workspace",
+        desc: "Context-aware AI workflows and drafts.",
+      },
+      {
+        id: "academy",
+        order: "1",
+        href: "#academy",
+        desc: "Five structured prompt engineering stages.",
+      },
+      {
+        id: "playground",
+        order: "2",
+        href: "#playground",
+        desc: "Compare and refine prompt variants.",
+      },
+      {
+        id: "prompt-library",
+        order: "3",
+        href: "/prompt-library",
+        desc: "Save, organize and reuse prompt templates.",
+      },
+    ] as const;
+
+    for (const node of expectedNodes) {
+      const motionNode = screen.getByTestId(`ecosystem-motion-${node.id}`);
+      expect(motionNode.getAttribute("data-sequence-index")).toBe(node.order);
+      const card = screen.getByTestId(`ecosystem-card-${node.id}`);
+      expect(card.getAttribute("href")).toBe(node.href);
+      expect(card.textContent).toContain(node.desc);
+    }
+
+    expect(
+      screen.getByTestId("ecosystem-card-prompt-library").textContent,
+    ).toContain("New");
+  });
+
+  it("SiteFooter preserves placeholders/contact while exposing Academy & Creation with Prompt Library", () => {
+    render(<SiteFooter />);
+    expect(
+      screen.getByRole("heading", { name: /academy & creation/i }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /prompt library/i }).getAttribute("href"),
+    ).toBe("/prompt-library");
+    expect(
+      screen
+        .getByRole("link", { name: /privacy policy \(placeholder\)/i })
+        .getAttribute("href"),
+    ).toBe("/#get-started");
+    expect(
+      screen.getByText(/contact: hello@nexora\.example/i),
+    ).toBeTruthy();
+  });
+
+  it("PromptLibraryApp filters 8 categories, persists favorites/custom prompts locally, and writes workspace/playground handoffs", () => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+
+    render(
+      <NexoraProviders>
+        <PromptLibraryApp />
+      </NexoraProviders>,
+    );
+
+    // All 8 categories exist in the filter bar
+    for (const category of PROMPT_LIBRARY_CATEGORIES) {
+      expect(screen.getByRole("button", { name: category })).toBeTruthy();
+    }
+
+    // Search narrows down starter templates
+    const searchInput = screen.getByPlaceholderText(
+      /search templates by title, tag, or goal/i,
+    );
+    fireEvent.change(searchInput, { target: { value: "Refactor" } });
+    expect(
+      screen.getByTestId("library-card-lib-coding-targeted-refactor"),
+    ).toBeTruthy();
+    expect(
+      screen.queryByTestId("library-card-lib-writing-clarity-brief"),
+    ).toBeNull();
+    fireEvent.change(searchInput, { target: { value: "" } });
+
+    // Favorite toggle increments Saved count and filters under Saved
+    fireEvent.click(
+      screen.getByRole("button", { name: /save executive clarity edit/i }),
+    );
+    const savedBtn = screen.getByRole("button", { name: /^Saved \(1\)$/i });
+    fireEvent.click(savedBtn);
+    expect(
+      screen.getByTestId("library-card-lib-writing-clarity-brief"),
+    ).toBeTruthy();
+    expect(
+      screen.queryByTestId("library-card-lib-coding-targeted-refactor"),
+    ).toBeNull();
+
+    // Save custom personal prompt via composer
+    fireEvent.click(
+      screen.getByRole("button", { name: /save personal prompt/i }),
+    );
+    expect(screen.getByTestId("prompt-library-composer")).toBeTruthy();
+    fireEvent.change(
+      screen.getByPlaceholderText(/weekly architecture review brief/i),
+      { target: { value: "Custom API Contract Review" } },
+    );
+    fireEvent.change(
+      screen.getByPlaceholderText(
+        /write goal, audience, constraints, and acceptance criteria/i,
+      ),
+      {
+        target: {
+          value: "Verify REST request schemas, error codes, and idempotency.",
+        },
+      },
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /save to local library/i }),
+    );
+    expect(screen.getByText("Custom API Contract Review")).toBeTruthy();
+
+    // Destination handoff storage helpers work reliably
+    const sample = DEMO_PROMPT_LIBRARY_TEMPLATES[0];
+    writeWorkspaceLibraryHandoff(sample);
+    writePlaygroundLibraryHandoff(sample);
+    expect(readWorkspaceLibraryHandoff()?.title).toBe(sample.title);
+    expect(readPlaygroundLibraryHandoff()?.title).toBe(sample.title);
   });
 });

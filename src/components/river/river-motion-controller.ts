@@ -276,18 +276,18 @@ export function useRiverMotionController(
     const themeObserver =
       typeof MutationObserver !== "undefined"
         ? new MutationObserver(() => {
-            const nextTheme = readActiveThemeMode();
-            snap.themeMode = nextTheme;
-            optionsRef.current.onThemeChange?.(nextTheme);
-            optionsRef.current.onLandmarksChange?.(
-              snap.measurements,
-              snap.tier,
-              nextTheme,
-            );
-            if (prefersReducedMotion) {
-              optionsRef.current.onScrollInvalidate?.();
-            }
-          })
+          const nextTheme = readActiveThemeMode();
+          snap.themeMode = nextTheme;
+          optionsRef.current.onThemeChange?.(nextTheme);
+          optionsRef.current.onLandmarksChange?.(
+            snap.measurements,
+            snap.tier,
+            nextTheme,
+          );
+          if (prefersReducedMotion) {
+            optionsRef.current.onScrollInvalidate?.();
+          }
+        })
         : null;
     themeObserver?.observe(document.documentElement, {
       attributes: true,
@@ -303,16 +303,35 @@ export function useRiverMotionController(
     window.addEventListener(RIVER_PULSE_EVENT, handleRiverPulse);
 
     const handlePointerMove = (e: PointerEvent) => {
-      if (!snap.pointerFine || prefersReducedMotion) return;
+      if (prefersReducedMotion) return;
+      const isMouseOrPen = e.pointerType === "mouse" || e.pointerType === "pen";
+      if (!snap.pointerFine && !isMouseOrPen) return;
+      if (isMouseOrPen && !snap.pointerFine) {
+        snap.pointerFine = true;
+      }
       pointerTargetRef.current.x = e.clientX;
       pointerTargetRef.current.y = e.clientY;
       snap.pointerActive = true;
+    };
+    const handlePointerDown = (e: PointerEvent) => {
+      if (prefersReducedMotion) return;
+      pointerTargetRef.current.x = e.clientX;
+      pointerTargetRef.current.y = e.clientY;
+      if (e.pointerType === "mouse" || e.pointerType === "pen") {
+        snap.pointerFine = true;
+      }
+      snap.pointerActive = true;
+      snap.pointerWake = Math.max(snap.pointerWake, 0.52);
     };
     const handlePointerLeave = () => {
       snap.pointerActive = false;
     };
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("pointerdown", handlePointerDown, { passive: true });
     window.addEventListener("pointerleave", handlePointerLeave);
+    window.addEventListener("pointercancel", handlePointerLeave);
+    window.addEventListener("blur", handlePointerLeave);
+    document.documentElement.addEventListener("mouseleave", handlePointerLeave);
 
     const handleVisibilityChange = () => {
       snap.isHidden = document.hidden;
@@ -346,7 +365,11 @@ export function useRiverMotionController(
       window.removeEventListener("resize", syncLandmarks);
       window.removeEventListener(RIVER_PULSE_EVENT, handleRiverPulse);
       window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerdown", handlePointerDown);
       window.removeEventListener("pointerleave", handlePointerLeave);
+      window.removeEventListener("pointercancel", handlePointerLeave);
+      window.removeEventListener("blur", handlePointerLeave);
+      document.documentElement.removeEventListener("mouseleave", handlePointerLeave);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [prefersReducedMotion, scrollY]);
@@ -357,132 +380,132 @@ export function useRiverMotionController(
    */
   const stepFrame = useCallback(
     (nowMs: number, deltaSec: number): RiverSharedControllerSnapshot => {
-    const snap = stateRef.current;
-    const safeDt = Math.min(0.032, Math.max(0.0005, deltaSec));
-    const currentY = scrollY.get();
-    const currentVel = smoothVelocity.get();
-    const docH = Math.max(snap.docHeight, snap.viewHeight, 1);
-    const maxScroll = Math.max(1, docH - snap.viewHeight);
+      const snap = stateRef.current;
+      const safeDt = Math.min(0.032, Math.max(0.0005, deltaSec));
+      const currentY = scrollY.get();
+      const currentVel = smoothVelocity.get();
+      const docH = Math.max(snap.docHeight, snap.viewHeight, 1);
+      const maxScroll = Math.max(1, docH - snap.viewHeight);
 
-    snap.scrollY = currentY;
-    snap.scrollProgress = clamp01(currentY / maxScroll);
-    snap.velocityPxSec = currentVel;
+      snap.scrollY = currentY;
+      snap.scrollProgress = clamp01(currentY / maxScroll);
+      snap.velocityPxSec = currentVel;
 
-    const footerTopPx = snap.measurements.footerStartNorm * docH;
-    snap.isBelowFooter = currentY >= footerTopPx + 12;
+      const footerTopPx = snap.measurements.footerStartNorm * docH;
+      snap.isBelowFooter = currentY >= footerTopPx + 12;
 
-    const midNorm = clamp01((currentY + snap.viewHeight * 0.45) / docH);
-    const midProfile = evaluateFieldProfile(
-      midNorm,
-      snap.tier,
-      snap.themeMode,
-      snap.measurements.bands,
-    );
-    snap.activeStageId = midProfile.dominantStageId;
-
-    const nextState = stepRiverMotionState(motionRef.current, {
-      nowMs,
-      dtSec: safeDt,
-      scrollY: currentY,
-      velocityPxSec: currentVel,
-      dominantStageId: midProfile.dominantStageId,
-      isHidden: typeof document !== "undefined" ? document.hidden : false,
-      prefersReducedMotion,
-    });
-
-    snap.motionState = nextState;
-    snap.flowSpeedFactor = motionRef.current.flowSpeedFactor;
-    snap.scrollFlowBias = motionRef.current.scrollFlowBias;
-    snap.ambientBreathFactor = motionRef.current.ambientBreathFactor;
-    snap.simTimeSec = motionRef.current.simTimeSec;
-
-    if (publishedStateRef.current !== nextState) {
-      publishedStateRef.current = nextState;
-      optionsRef.current.onStateChange?.(nextState);
-    }
-
-    const loadingState = loadingRef.current;
-    if (
-      loadingState.lifecycle !== "RIVER_ACTIVE" &&
-      loadingState.lifecycle !== "STATIC_FALLBACK"
-    ) {
-      if (!loadingState.criticalReadySeen) {
-        readinessCacheRef.current = probeDomCriticalReadiness(
-          snap.firstFrameRendered,
-          snap.webglReady,
-        );
-      } else {
-        readinessCacheRef.current.firstFrameRendered = snap.firstFrameRendered;
-        readinessCacheRef.current.webglReady = snap.webglReady;
-      }
-
-      const nextLifecycle = stepRiverLoadingState(
-        loadingState,
-        {
-          nowMs,
-          dtSec: safeDt,
-          signals: readinessCacheRef.current,
-          scrollY: currentY,
-          isHidden: snap.isHidden,
-          prefersReducedMotion,
-        },
-        DEFAULT_RIVER_LOADING_CONFIG,
+      const midNorm = clamp01((currentY + snap.viewHeight * 0.45) / docH);
+      const midProfile = evaluateFieldProfile(
+        midNorm,
+        snap.tier,
+        snap.themeMode,
+        snap.measurements.bands,
       );
+      snap.activeStageId = midProfile.dominantStageId;
 
-      snap.lifecycle = nextLifecycle;
-      snap.formationProgress = loadingState.formationProgress;
-      snap.morphProgress = loadingState.morphProgress;
-      snap.globeRotationRad = loadingState.globeRotationRad;
-      snap.globePulseRad = loadingState.globePulseRad;
+      const nextState = stepRiverMotionState(motionRef.current, {
+        nowMs,
+        dtSec: safeDt,
+        scrollY: currentY,
+        velocityPxSec: currentVel,
+        dominantStageId: midProfile.dominantStageId,
+        isHidden: typeof document !== "undefined" ? document.hidden : false,
+        prefersReducedMotion,
+      });
 
-      if (publishedLifecycleRef.current !== nextLifecycle) {
-        publishedLifecycleRef.current = nextLifecycle;
-        optionsRef.current.onLifecycleChange?.(nextLifecycle);
+      snap.motionState = nextState;
+      snap.flowSpeedFactor = motionRef.current.flowSpeedFactor;
+      snap.scrollFlowBias = motionRef.current.scrollFlowBias;
+      snap.ambientBreathFactor = motionRef.current.ambientBreathFactor;
+      snap.simTimeSec = motionRef.current.simTimeSec;
+
+      if (publishedStateRef.current !== nextState) {
+        publishedStateRef.current = nextState;
+        optionsRef.current.onStateChange?.(nextState);
       }
-      if (nextLifecycle === "RIVER_ACTIVE" && !completedPublishedRef.current) {
-        completedPublishedRef.current = true;
-        optionsRef.current.onIntroComplete?.();
-      }
-    }
 
-    // Smooth fine-pointer screen & NDC coordinates
-    const vw = Math.max(1, snap.viewWidth);
-    const vh = Math.max(1, snap.viewHeight);
-    if (snap.pointerFine && snap.pointerActive && !prefersReducedMotion) {
-      const targetX = pointerTargetRef.current.x;
-      const targetY = pointerTargetRef.current.y;
-      if (snap.pointerX < -500) {
-        snap.pointerX = targetX;
-        snap.pointerY = targetY;
+      const loadingState = loadingRef.current;
+      if (
+        loadingState.lifecycle !== "RIVER_ACTIVE" &&
+        loadingState.lifecycle !== "STATIC_FALLBACK"
+      ) {
+        if (!loadingState.criticalReadySeen) {
+          readinessCacheRef.current = probeDomCriticalReadiness(
+            snap.firstFrameRendered,
+            snap.webglReady,
+          );
+        } else {
+          readinessCacheRef.current.firstFrameRendered = snap.firstFrameRendered;
+          readinessCacheRef.current.webglReady = snap.webglReady;
+        }
+
+        const nextLifecycle = stepRiverLoadingState(
+          loadingState,
+          {
+            nowMs,
+            dtSec: safeDt,
+            signals: readinessCacheRef.current,
+            scrollY: currentY,
+            isHidden: snap.isHidden,
+            prefersReducedMotion,
+          },
+          DEFAULT_RIVER_LOADING_CONFIG,
+        );
+
+        snap.lifecycle = nextLifecycle;
+        snap.formationProgress = loadingState.formationProgress;
+        snap.morphProgress = loadingState.morphProgress;
+        snap.globeRotationRad = loadingState.globeRotationRad;
+        snap.globePulseRad = loadingState.globePulseRad;
+
+        if (publishedLifecycleRef.current !== nextLifecycle) {
+          publishedLifecycleRef.current = nextLifecycle;
+          optionsRef.current.onLifecycleChange?.(nextLifecycle);
+        }
+        if (nextLifecycle === "RIVER_ACTIVE" && !completedPublishedRef.current) {
+          completedPublishedRef.current = true;
+          optionsRef.current.onIntroComplete?.();
+        }
+      }
+
+      // Smooth fine-pointer screen & NDC coordinates
+      const vw = Math.max(1, snap.viewWidth);
+      const vh = Math.max(1, snap.viewHeight);
+      if (snap.pointerFine && snap.pointerActive && !prefersReducedMotion) {
+        const targetX = pointerTargetRef.current.x;
+        const targetY = pointerTargetRef.current.y;
+        if (snap.pointerX < -500) {
+          snap.pointerX = targetX;
+          snap.pointerY = targetY;
+        } else {
+          const prevX = snap.pointerX;
+          const prevY = snap.pointerY;
+          const lerp = 1 - Math.exp(-safeDt * 11);
+          snap.pointerX += (targetX - snap.pointerX) * lerp;
+          snap.pointerY += (targetY - snap.pointerY) * lerp;
+          snap.pointerVx = (snap.pointerX - prevX) / safeDt;
+          snap.pointerVy = (snap.pointerY - prevY) / safeDt;
+        }
+        snap.pointerNdcX = (snap.pointerX / vw) * 2 - 1;
+        snap.pointerNdcY = -((snap.pointerY / vh) * 2 - 1);
+        const speed = Math.hypot(snap.pointerVx, snap.pointerVy);
+        const targetWake = Math.min(1, 0.35 + speed / 900);
+        snap.pointerWake += (targetWake - snap.pointerWake) * (1 - Math.exp(-safeDt * 6));
       } else {
-        const prevX = snap.pointerX;
-        const prevY = snap.pointerY;
-        const lerp = 1 - Math.exp(-safeDt * 11);
-        snap.pointerX += (targetX - snap.pointerX) * lerp;
-        snap.pointerY += (targetY - snap.pointerY) * lerp;
-        snap.pointerVx = (snap.pointerX - prevX) / safeDt;
-        snap.pointerVy = (snap.pointerY - prevY) / safeDt;
+        snap.pointerVx *= Math.exp(-safeDt * 5);
+        snap.pointerVy *= Math.exp(-safeDt * 5);
+        snap.pointerWake *= Math.exp(-safeDt * 3.1);
+        if (snap.pointerWake < 0.005) snap.pointerWake = 0;
       }
-      snap.pointerNdcX = (snap.pointerX / vw) * 2 - 1;
-      snap.pointerNdcY = -((snap.pointerY / vh) * 2 - 1);
-      const speed = Math.hypot(snap.pointerVx, snap.pointerVy);
-      const targetWake = Math.min(1, 0.35 + speed / 900);
-      snap.pointerWake += (targetWake - snap.pointerWake) * (1 - Math.exp(-safeDt * 6));
-    } else {
-      snap.pointerVx *= Math.exp(-safeDt * 5);
-      snap.pointerVy *= Math.exp(-safeDt * 5);
-      snap.pointerWake *= Math.exp(-safeDt * 3.1);
-      if (snap.pointerWake < 0.005) snap.pointerWake = 0;
-    }
 
-    if (snap.pulseIntensity > 0.005) {
-      snap.pulseIntensity = Math.max(0, snap.pulseIntensity - safeDt * 0.95);
-    } else {
-      snap.pulseIntensity = 0;
-    }
+      if (snap.pulseIntensity > 0.005) {
+        snap.pulseIntensity = Math.max(0, snap.pulseIntensity - safeDt * 0.95);
+      } else {
+        snap.pulseIntensity = 0;
+      }
 
-    return snap;
-  }, [prefersReducedMotion, scrollY, smoothVelocity]);
+      return snap;
+    }, [prefersReducedMotion, scrollY, smoothVelocity]);
 
   const markWebglReady = useCallback((ready = true) => {
     stateRef.current.webglReady = ready;

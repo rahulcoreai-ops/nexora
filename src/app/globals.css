@@ -22,7 +22,7 @@
 
 @layer base {
   html {
-    scroll-padding-top: 5.5rem;
+    scroll-padding-top: 5.75rem;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -78,12 +78,10 @@
     inset: 0;
     border-radius: inherit;
     padding: 1px;
-    background: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.28) 0%,
-      transparent 48%,
-      var(--nx-accent-subtle) 100%
-    );
+    background: linear-gradient(180deg,
+        rgba(255, 255, 255, 0.28) 0%,
+        transparent 48%,
+        var(--nx-accent-subtle) 100%);
     -webkit-mask:
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);
@@ -107,13 +105,11 @@
     position: absolute;
     inset: -1px;
     border-radius: inherit;
-    background: linear-gradient(
-      125deg,
-      rgba(255, 255, 255, 0.26) 0%,
-      transparent 30%,
-      transparent 65%,
-      var(--nx-accent-glow) 100%
-    );
+    background: linear-gradient(125deg,
+        rgba(255, 255, 255, 0.26) 0%,
+        transparent 30%,
+        transparent 65%,
+        var(--nx-accent-glow) 100%);
     opacity: 0.72;
     z-index: -1;
     pointer-events: none;
@@ -125,13 +121,11 @@
     inset: 0;
     border-radius: inherit;
     padding: 1.5px;
-    background: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.45) 0%,
-      rgba(255, 255, 255, 0.08) 36%,
-      transparent 58%,
-      var(--nx-accent) 100%
-    );
+    background: linear-gradient(135deg,
+        rgba(255, 255, 255, 0.45) 0%,
+        rgba(255, 255, 255, 0.08) 36%,
+        transparent 58%,
+        var(--nx-accent) 100%);
     -webkit-mask:
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);
@@ -154,6 +148,7 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
+
   .nx-glass,
   .nx-glass-nav,
   .nx-glass-shell,
@@ -176,22 +171,16 @@
 
 .nx-hero-stage {
   background-image:
-    radial-gradient(
-      58% 64% at 72% 48%,
+    radial-gradient(58% 64% at 72% 48%,
       color-mix(in srgb, var(--nx-accent) 26%, transparent) 0%,
       color-mix(in srgb, var(--nx-accent) 9%, transparent) 44%,
-      transparent 74%
-    ),
-    radial-gradient(
-      46% 36% at 76% 88%,
+      transparent 74%),
+    radial-gradient(46% 36% at 76% 88%,
       color-mix(in srgb, var(--nx-accent) 24%, transparent) 0%,
-      transparent 70%
-    ),
-    radial-gradient(
-      36% 40% at 14% 18%,
+      transparent 70%),
+    radial-gradient(36% 40% at 14% 18%,
       color-mix(in srgb, var(--nx-accent) 8%, transparent) 0%,
-      transparent 75%
-    );
+      transparent 75%);
 }
 
 /* 3D Perspective Stage for Hero Workspace */
@@ -223,6 +212,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .nx-tilt-3d,
   .nx-tilt-3d:hover,
   .nx-tilt-3d:focus-within {
@@ -232,10 +222,12 @@
 }
 
 @keyframes nx-caret-blink {
+
   0%,
   55% {
     opacity: 1;
   }
+
   56%,
   100% {
     opacity: 0.18;
@@ -256,30 +248,36 @@
 
 /* Adaptive Intelligence 3-layer glass stack animations (transform + opacity only) */
 @keyframes nx-float-back {
+
   0%,
   100% {
     transform: translate3d(0, 0, 0);
   }
+
   50% {
     transform: translate3d(0, -5px, 0);
   }
 }
 
 @keyframes nx-float-mid {
+
   0%,
   100% {
     transform: translate3d(0, 0, 0);
   }
+
   50% {
     transform: translate3d(0, -7px, 0);
   }
 }
 
 @keyframes nx-float-front {
+
   0%,
   100% {
     transform: translate3d(0, 0, 0);
   }
+
   50% {
     transform: translate3d(0, -4px, 0);
   }
@@ -290,12 +288,15 @@
     transform: translateX(-10%) skewX(-18deg);
     opacity: 0;
   }
+
   25% {
     opacity: 0.95;
   }
+
   80% {
     opacity: 0.95;
   }
+
   100% {
     transform: translateX(320%) skewX(-18deg);
     opacity: 0;
@@ -323,6 +324,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .nx-stack-float-back,
   .nx-stack-float-mid,
   .nx-stack-float-front,
@@ -334,32 +336,24 @@
 /* How NEXORA Works — Liquid Glass Step Cards & Connected Node System */
 .nx-workflow-stage {
   background-image:
-    radial-gradient(
-      64% 48% at 50% 82%,
+    radial-gradient(64% 48% at 50% 82%,
       color-mix(in srgb, var(--nx-accent) 13%, transparent) 0%,
       color-mix(in srgb, var(--nx-accent) 4%, transparent) 46%,
-      transparent 76%
-    ),
-    radial-gradient(
-      42% 38% at 15% 60%,
+      transparent 76%),
+    radial-gradient(42% 38% at 15% 60%,
       color-mix(in srgb, var(--nx-accent) 7%, transparent) 0%,
-      transparent 70%
-    ),
-    radial-gradient(
-      42% 38% at 88% 58%,
+      transparent 70%),
+    radial-gradient(42% 38% at 88% 58%,
       color-mix(in srgb, var(--nx-accent) 9%, transparent) 0%,
-      transparent 72%
-    );
+      transparent 72%);
 }
 
 .nx-workflow-card {
   position: relative;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--nx-surface-elevated) 44%, var(--nx-surface)) 0%,
-    color-mix(in srgb, var(--nx-bg-secondary) 84%, transparent) 68%,
-    color-mix(in srgb, var(--nx-accent) 10%, var(--nx-surface)) 100%
-  );
+  background: linear-gradient(180deg,
+      color-mix(in srgb, var(--nx-surface-elevated) 44%, var(--nx-surface)) 0%,
+      color-mix(in srgb, var(--nx-bg-secondary) 84%, transparent) 68%,
+      color-mix(in srgb, var(--nx-accent) 10%, var(--nx-surface)) 100%);
   border: 1px solid color-mix(in srgb, var(--nx-border-strong) 82%, transparent);
   box-shadow:
     0 24px 52px -24px rgba(0, 0, 0, 0.52),
@@ -374,21 +368,17 @@
 
 @supports (backdrop-filter: blur(1px)) {
   .nx-workflow-card {
-    background: linear-gradient(
-      178deg,
-      rgba(31, 38, 33, 0.72) 0%,
-      rgba(16, 21, 18, 0.86) 64%,
-      rgba(199, 243, 107, 0.09) 100%
-    );
+    background: linear-gradient(178deg,
+        rgba(31, 38, 33, 0.72) 0%,
+        rgba(16, 21, 18, 0.86) 64%,
+        rgba(199, 243, 107, 0.09) 100%);
   }
 
   :root[data-theme="light"] .nx-workflow-card {
-    background: linear-gradient(
-      178deg,
-      rgba(255, 255, 255, 0.88) 0%,
-      rgba(244, 246, 240, 0.78) 68%,
-      rgba(82, 107, 45, 0.09) 100%
-    );
+    background: linear-gradient(178deg,
+        rgba(255, 255, 255, 0.88) 0%,
+        rgba(244, 246, 240, 0.78) 68%,
+        rgba(82, 107, 45, 0.09) 100%);
     border-color: rgba(82, 107, 45, 0.22);
     box-shadow:
       0 22px 46px -24px rgba(23, 27, 23, 0.14),
@@ -399,12 +389,10 @@
 
   @media (prefers-color-scheme: light) {
     :root:not([data-theme="dark"]) .nx-workflow-card {
-      background: linear-gradient(
-        178deg,
-        rgba(255, 255, 255, 0.88) 0%,
-        rgba(244, 246, 240, 0.78) 68%,
-        rgba(82, 107, 45, 0.09) 100%
-      );
+      background: linear-gradient(178deg,
+          rgba(255, 255, 255, 0.88) 0%,
+          rgba(244, 246, 240, 0.78) 68%,
+          rgba(82, 107, 45, 0.09) 100%);
       border-color: rgba(82, 107, 45, 0.22);
       box-shadow:
         0 22px 46px -24px rgba(23, 27, 23, 0.14),
@@ -421,13 +409,11 @@
   inset: 0;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 255, 255, 0.05) 38%,
-    transparent 65%,
-    color-mix(in srgb, var(--nx-accent) 46%, transparent) 100%
-  );
+  background: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.05) 38%,
+      transparent 65%,
+      color-mix(in srgb, var(--nx-accent) 46%, transparent) 100%);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -455,6 +441,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .nx-workflow-card,
   .nx-workflow-card:hover,
   .nx-workflow-card:focus-within {
@@ -495,11 +482,9 @@
 }
 
 .nx-workflow-after {
-  background: linear-gradient(
-    155deg,
-    color-mix(in srgb, var(--nx-accent) 13%, var(--nx-surface)) 0%,
-    color-mix(in srgb, var(--nx-accent) 5%, var(--nx-bg-secondary)) 100%
-  );
+  background: linear-gradient(155deg,
+      color-mix(in srgb, var(--nx-accent) 13%, var(--nx-surface)) 0%,
+      color-mix(in srgb, var(--nx-accent) 5%, var(--nx-bg-secondary)) 100%);
   border: 1px solid color-mix(in srgb, var(--nx-accent) 68%, var(--nx-border));
   box-shadow:
     0 10px 26px -14px var(--nx-accent-glow),
@@ -513,10 +498,12 @@
 }
 
 @keyframes nx-globe-bootstrap-breathe {
+
   0%,
   100% {
     opacity: 0.92;
   }
+
   50% {
     opacity: 1;
   }
@@ -549,13 +536,11 @@
   inset: 0;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(
-    140deg,
-    rgba(255, 255, 255, 0.28) 0%,
-    rgba(199, 243, 107, 0.34) 22%,
-    transparent 52%,
-    rgba(199, 243, 107, 0.42) 100%
-  );
+  background: linear-gradient(140deg,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(199, 243, 107, 0.34) 22%,
+      transparent 52%,
+      rgba(199, 243, 107, 0.42) 100%);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -565,13 +550,11 @@
 }
 
 :root[data-theme="light"] .nx-workspace-frame::after {
-  background: linear-gradient(
-    140deg,
-    rgba(255, 255, 255, 0.9) 0%,
-    rgba(82, 107, 45, 0.24) 25%,
-    transparent 55%,
-    rgba(82, 107, 45, 0.34) 100%
-  );
+  background: linear-gradient(140deg,
+      rgba(255, 255, 255, 0.9) 0%,
+      rgba(82, 107, 45, 0.24) 25%,
+      transparent 55%,
+      rgba(82, 107, 45, 0.34) 100%);
 }
 
 :root[data-theme="light"] .nx-workspace-frame {
@@ -616,4 +599,354 @@
   box-shadow:
     0 6px 20px -2px rgba(82, 107, 45, 0.36),
     inset 0 -3px 8px rgba(23, 27, 23, 0.35);
+}
+
+/* Prompt Engineering Academy — Sequential 3D Liquid Glass Cards & Track Dashboard */
+.nx-academy-depth-card {
+  background: linear-gradient(158deg,
+      rgba(28, 35, 30, 0.92) 0%,
+      rgba(13, 17, 15, 0.97) 100%);
+  box-shadow:
+    0 18px 42px -18px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.nx-academy-depth-card-active {
+  background: linear-gradient(155deg,
+      rgba(39, 53, 33, 0.98) 0%,
+      rgba(17, 24, 17, 0.99) 66%,
+      rgba(42, 58, 28, 0.98) 100%);
+  box-shadow:
+    0 24px 52px -16px rgba(0, 0, 0, 0.8),
+    0 0 30px -6px color-mix(in srgb, var(--nx-accent) 44%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 48%, transparent);
+}
+
+:root[data-theme="light"] .nx-academy-depth-card {
+  background: linear-gradient(158deg,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(241, 244, 237, 0.98) 100%);
+  box-shadow:
+    0 16px 34px -18px rgba(23, 27, 23, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+:root[data-theme="light"] .nx-academy-depth-card-active {
+  background: linear-gradient(155deg,
+      rgba(255, 255, 255, 1) 0%,
+      rgba(243, 247, 238, 0.99) 70%,
+      rgba(229, 236, 217, 0.99) 100%);
+  box-shadow:
+    0 20px 44px -18px rgba(23, 27, 23, 0.24),
+    0 0 24px -8px color-mix(in srgb, var(--nx-accent) 34%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 38%, transparent);
+}
+
+.nx-academy-dashboard {
+  background: linear-gradient(180deg,
+      rgba(23, 29, 25, 0.88) 0%,
+      rgba(13, 17, 15, 0.92) 100%);
+  border: 1px solid color-mix(in srgb, var(--nx-accent) 26%, var(--nx-border-strong));
+  box-shadow:
+    0 28px 64px -28px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 24%, transparent);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .nx-academy-dashboard {
+    backdrop-filter: blur(12px) saturate(135%);
+  }
+}
+
+:root[data-theme="light"] .nx-academy-dashboard {
+  background: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.92) 0%,
+      rgba(245, 247, 242, 0.94) 100%);
+  border-color: color-mix(in srgb, var(--nx-accent) 24%, var(--nx-border));
+  box-shadow:
+    0 22px 52px -26px rgba(23, 27, 23, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+/* Prompt Playground — Comparison Cards & Liquid Glass Dashboard */
+.nx-playground-baseline-card {
+  background: linear-gradient(165deg,
+      rgba(22, 27, 24, 0.9) 0%,
+      rgba(13, 17, 15, 0.94) 100%);
+  border: 1px solid color-mix(in srgb, var(--nx-border-strong) 85%, transparent);
+  box-shadow:
+    0 20px 48px -28px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.nx-playground-improved-card {
+  background: linear-gradient(158deg,
+      rgba(26, 35, 25, 0.92) 0%,
+      rgba(14, 19, 15, 0.95) 68%,
+      rgba(199, 243, 107, 0.08) 100%);
+  border: 1px solid color-mix(in srgb, var(--nx-accent) 56%, var(--nx-border-strong));
+  box-shadow:
+    0 22px 54px -26px rgba(0, 0, 0, 0.76),
+    0 0 28px -10px color-mix(in srgb, var(--nx-accent) 36%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 38%, transparent);
+}
+
+.nx-playground-dashboard {
+  background: linear-gradient(180deg,
+      rgba(22, 28, 24, 0.9) 0%,
+      rgba(12, 16, 14, 0.94) 100%);
+  border: 1px solid color-mix(in srgb, var(--nx-accent) 30%, var(--nx-border-strong));
+  box-shadow:
+    0 28px 64px -30px rgba(0, 0, 0, 0.76),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 32%, transparent);
+}
+
+.nx-playground-inner-card {
+  background: rgba(11, 14, 12, 0.62);
+  border: 1px solid color-mix(in srgb, var(--nx-border-strong) 75%, transparent);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+
+  .nx-playground-baseline-card,
+  .nx-playground-improved-card,
+  .nx-playground-dashboard {
+    backdrop-filter: blur(12px) saturate(130%);
+  }
+}
+
+:root[data-theme="light"] .nx-playground-baseline-card {
+  background: linear-gradient(165deg,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(244, 246, 240, 0.98) 100%);
+  border-color: var(--nx-border);
+  box-shadow:
+    0 18px 42px -26px rgba(23, 27, 23, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+:root[data-theme="light"] .nx-playground-improved-card {
+  background: linear-gradient(158deg,
+      rgba(255, 255, 255, 0.98) 0%,
+      rgba(241, 245, 235, 0.97) 70%,
+      rgba(82, 107, 45, 0.08) 100%);
+  border-color: color-mix(in srgb, var(--nx-accent) 52%, var(--nx-border));
+  box-shadow:
+    0 20px 46px -24px rgba(23, 27, 23, 0.16),
+    0 0 22px -10px color-mix(in srgb, var(--nx-accent) 26%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 30%, transparent);
+}
+
+:root[data-theme="light"] .nx-playground-dashboard {
+  background: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(245, 247, 242, 0.96) 100%);
+  border-color: color-mix(in srgb, var(--nx-accent) 26%, var(--nx-border));
+  box-shadow:
+    0 22px 52px -26px rgba(23, 27, 23, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+:root[data-theme="light"] .nx-playground-inner-card {
+  background: rgba(246, 248, 243, 0.84);
+  border-color: var(--nx-border);
+}
+
+/* Pricing & Membership — Liquid Glass Plan Cards & Comparison Table */
+.nx-pricing-explorer-card {
+  background: linear-gradient(165deg,
+      rgba(22, 27, 24, 0.9) 0%,
+      rgba(13, 17, 15, 0.94) 100%);
+  border: 1px solid color-mix(in srgb, var(--nx-border-strong) 85%, transparent);
+  box-shadow:
+    0 20px 48px -28px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.nx-pricing-plus-card {
+  background: linear-gradient(158deg,
+      rgba(28, 38, 26, 0.92) 0%,
+      rgba(14, 19, 15, 0.95) 68%,
+      rgba(199, 243, 107, 0.1) 100%);
+  border: 1.5px solid color-mix(in srgb, var(--nx-accent) 72%, var(--nx-border-strong));
+  box-shadow:
+    0 24px 56px -24px rgba(0, 0, 0, 0.8),
+    0 0 36px -12px color-mix(in srgb, var(--nx-accent) 42%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 42%, transparent);
+}
+
+.nx-pricing-comparison-card {
+  background: linear-gradient(180deg,
+      rgba(22, 28, 24, 0.9) 0%,
+      rgba(12, 16, 14, 0.94) 100%);
+  border: 1px solid color-mix(in srgb, var(--nx-accent) 26%, var(--nx-border-strong));
+  box-shadow:
+    0 26px 60px -28px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.nx-pricing-comparison-free-row {
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.nx-pricing-comparison-plus-row {
+  background: linear-gradient(90deg,
+      rgba(199, 243, 107, 0.13) 0%,
+      rgba(199, 243, 107, 0.065) 50%,
+      rgba(199, 243, 107, 0.11) 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--nx-accent) 28%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 24%, transparent);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+
+  .nx-pricing-explorer-card,
+  .nx-pricing-plus-card,
+  .nx-pricing-comparison-card {
+    backdrop-filter: blur(12px) saturate(130%);
+  }
+}
+
+:root[data-theme="light"] .nx-pricing-explorer-card {
+  background: linear-gradient(165deg,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(244, 246, 240, 0.98) 100%);
+  border-color: var(--nx-border);
+  box-shadow:
+    0 18px 42px -26px rgba(23, 27, 23, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+:root[data-theme="light"] .nx-pricing-plus-card {
+  background: linear-gradient(158deg,
+      rgba(255, 255, 255, 0.99) 0%,
+      rgba(240, 245, 234, 0.98) 70%,
+      rgba(82, 107, 45, 0.1) 100%);
+  border-color: color-mix(in srgb, var(--nx-accent) 65%, var(--nx-border));
+  box-shadow:
+    0 22px 48px -22px rgba(23, 27, 23, 0.18),
+    0 0 26px -12px color-mix(in srgb, var(--nx-accent) 28%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 32%, transparent);
+}
+
+:root[data-theme="light"] .nx-pricing-comparison-card {
+  background: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(245, 247, 242, 0.97) 100%);
+  border-color: color-mix(in srgb, var(--nx-accent) 24%, var(--nx-border));
+  box-shadow:
+    0 22px 52px -26px rgba(23, 27, 23, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+:root[data-theme="light"] .nx-pricing-comparison-free-row {
+  background: rgba(23, 27, 23, 0.018);
+}
+
+:root[data-theme="light"] .nx-pricing-comparison-plus-row {
+  background: linear-gradient(90deg,
+      rgba(82, 107, 45, 0.11) 0%,
+      rgba(82, 107, 45, 0.055) 50%,
+      rgba(82, 107, 45, 0.1) 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--nx-accent) 26%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 22%, transparent);
+}
+
+/* Get Started Ecosystem Showcase — Glass Shell & Five-Identity Cards */
+.nx-get-started-shell {
+  background: linear-gradient(142deg,
+      rgba(20, 26, 22, 0.84) 0%,
+      rgba(12, 15, 13, 0.88) 54%,
+      rgba(22, 31, 18, 0.86) 100%);
+  border: 1px solid color-mix(in srgb, var(--nx-accent) 22%, var(--nx-border-strong));
+  box-shadow:
+    0 24px 56px -28px rgba(0, 0, 0, 0.78),
+    0 0 28px -18px color-mix(in srgb, var(--nx-accent) 24%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 20%, transparent);
+}
+
+.nx-ecosystem-center-card {
+  background: linear-gradient(
+    158deg,
+    rgba(39, 53, 31, 0.96) 0%,
+    rgba(16, 22, 17, 0.98) 64%,
+    rgba(48, 69, 31, 0.95) 100%
+  );
+  border: 1.5px solid color-mix(in srgb, var(--nx-accent) 84%, transparent);
+  box-shadow:
+    0 24px 48px -14px rgba(0, 0, 0, 0.86),
+    0 0 38px -6px color-mix(in srgb, var(--nx-accent) 58%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 52%, transparent);
+}
+
+.nx-ecosystem-node-card {
+  background: linear-gradient(
+    152deg,
+    rgba(32, 41, 34, 0.88) 0%,
+    rgba(15, 20, 17, 0.92) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--nx-accent) 20%, var(--nx-border-strong));
+  box-shadow:
+    0 18px 36px -16px rgba(0, 0, 0, 0.8),
+    0 0 18px -12px color-mix(in srgb, var(--nx-accent) 26%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 12%, transparent);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+
+  .nx-get-started-shell,
+  .nx-ecosystem-center-card,
+  .nx-ecosystem-node-card {
+    backdrop-filter: blur(12px) saturate(130%);
+  }
+}
+
+:root[data-theme="light"] .nx-get-started-shell {
+  background: linear-gradient(142deg,
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(244, 247, 240, 0.9) 58%,
+      rgba(235, 241, 226, 0.89) 100%);
+  border-color: color-mix(in srgb, var(--nx-accent) 24%, var(--nx-border));
+  box-shadow:
+    0 20px 46px -24px rgba(23, 27, 23, 0.14),
+    0 0 24px -16px color-mix(in srgb, var(--nx-accent) 18%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+:root[data-theme="light"] .nx-ecosystem-center-card {
+  background: linear-gradient(158deg,
+      rgba(255, 255, 255, 1) 0%,
+      rgba(242, 247, 236, 0.99) 70%,
+      rgba(227, 236, 214, 0.98) 100%);
+  border-color: color-mix(in srgb, var(--nx-accent) 68%, var(--nx-border));
+  box-shadow:
+    0 18px 40px -18px rgba(23, 27, 23, 0.2),
+    0 0 22px -10px color-mix(in srgb, var(--nx-accent) 32%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+:root[data-theme="light"] .nx-ecosystem-node-card {
+  background: linear-gradient(
+    152deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(241, 245, 236, 0.95) 100%
+  );
+  border-color: color-mix(in srgb, var(--nx-accent) 22%, var(--nx-border-strong));
+  box-shadow:
+    0 16px 34px -18px rgba(23, 27, 23, 0.18),
+    0 0 14px -10px color-mix(in srgb, var(--nx-accent) 16%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
 }

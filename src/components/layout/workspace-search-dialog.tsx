@@ -85,6 +85,16 @@ const SECTION_SEARCH_ENTRIES: readonly SearchEntry[] = [
     keywords: "playground prompt variants comparison save refine",
   },
   {
+    id: "prompt-library",
+    title: "Prompt Library",
+    description:
+      "Discover, save, and reuse curated prompt templates across eight domains",
+    category: "Prompt Library",
+    href: "/prompt-library",
+    icon: "book-open-text",
+    keywords: "prompt library templates save reuse writing coding research",
+  },
+  {
     id: "devices",
     title: "Responsive Devices",
     description: "Explore how NEXORA adapts across desktop, tablet, and mobile viewports",
@@ -174,6 +184,13 @@ export function WorkspaceSearchDialog({
       onOpenChange(false);
       setQuery("");
       setActiveIndex(0);
+
+      if (entry.href.startsWith("/")) {
+        if (typeof window !== "undefined") {
+          window.location.assign(entry.href);
+        }
+        return;
+      }
 
       const targetId = entry.href.replace(/^#/, "");
       const targetEl = targetId ? document.getElementById(targetId) : null;

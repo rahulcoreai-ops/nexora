@@ -62,7 +62,7 @@ function projectGlobeDots(
 
 const DESKTOP_GLOBE_DOTS = projectGlobeDots(520, 524, 246, 127);
 const TABLET_GLOBE_DOTS = projectGlobeDots(340, 588, 339, 143);
-const MOBILE_GLOBE_DOTS = projectGlobeDots(300, 289, 208, 85);
+const MOBILE_GLOBE_DOTS = projectGlobeDots(300, 312, 136, 66);
 
 export interface RiverStaticFallbackProps {
   variant?: "globe-bootstrap" | "river-static";
@@ -198,7 +198,7 @@ export function RiverStaticFallback({
                 <stop offset="100%" stopColor="var(--nx-accent)" stopOpacity="0" />
               </radialGradient>
             </defs>
-            <circle cx={289} cy={208} r={104} fill="url(#nx-globe-glow-sm)" />
+            <circle cx={312} cy={136} r={82} fill="url(#nx-globe-glow-sm)" />
             {MOBILE_GLOBE_DOTS.map((d, idx) => (
               <circle
                 key={idx}

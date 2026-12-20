@@ -16,6 +16,8 @@ import {
 import {
   RIVER_FRAGMENT_SHADER,
   RIVER_VERTEX_SHADER,
+  createRiverShaderUniforms,
+  ensureRiverShaderUniforms,
 } from "@/components/river/r3f/river-shaders";
 import {
   createWakeTrailState,
@@ -78,6 +80,7 @@ export function RiverParticles3D({
   const count = resolveParticleCountForPreset(quality, tier);
 
   const flowOffsetRef = useRef(0);
+  const ambientTimeRef = useRef(0);
   const lastVersionRef = useRef(-1);
   const pointsRef = useRef<THREE.Points>(null);
   const geometryRef = useRef<THREE.BufferGeometry | null>(null);
@@ -120,38 +123,42 @@ export function RiverParticles3D({
       transparent: true,
       depthWrite: false,
       blending: themeMode === "dark" ? THREE.AdditiveBlending : THREE.NormalBlending,
-      uniforms: {
-        uSplineLut: { value: tex },
-        uTime: { value: snap.simTimeSec },
-        uFlowOffset: { value: flowOffsetRef.current },
-        uViewTopNorm: { value: 0 },
-        uViewSpanNorm: { value: 0.14 },
-        uDpr: { value: gl.getPixelRatio() },
-        uSizeScale: { value: RIVER_3D_QUALITY_PRESETS[quality].pointSizeScale },
-        uWorldHalfW: { value: 5 },
-        uWorldHalfH: { value: 3.8 },
-        uBreath: { value: snap.ambientBreathFactor },
-        uPulseStageCode: { value: 99 },
-        uPulseIntensity: { value: 0 },
-        uIsMobile: { value: tier === "mobile" ? 1 : 0 },
-        uEnableForeground: { value: RIVER_3D_QUALITY_PRESETS[quality].enableForegroundLayer ? 1 : 0 },
-        uFormationProgress: { value: snap.formationProgress },
-        uMorphProgress: { value: snap.morphProgress },
-        uGlobeRotation: { value: snap.globeRotationRad },
-        uGlobePulse: { value: snap.globePulseRad },
-        uGlobeCenter: { value: new THREE.Vector2(gp.centerWorldX, gp.centerWorldY) },
-        uGlobeRadius: { value: gp.radiusWorld },
-        uGlobeAlphaScale: { value: gp.globeAlphaScale },
-        uWakePos: { value: wakePositions },
-        uWakeVel: { value: wakeVelocities },
-        uCoreColor: { value: new THREE.Color(palette.coreColor) },
-        uSparkColor: { value: new THREE.Color(palette.sparkColor) },
-        uHaloColor: { value: new THREE.Color(palette.haloColor) },
-        uThemeAlpha: { value: palette.alphaGain },
-        uIsDark: { value: themeMode === "dark" ? 1 : 0 },
-      },
+      uniforms: createRiverShaderUniforms({
+        lutTexture: tex,
+        simTimeSec: snap.simTimeSec,
+        flowOffset: flowOffsetRef.current,
+        dpr: gl.getPixelRatio(),
+        sizeScale: RIVER_3D_QUALITY_PRESETS[quality].pointSizeScale,
+        breath: snap.ambientBreathFactor,
+        isMobile: tier === "mobile",
+        enableForeground: RIVER_3D_QUALITY_PRESETS[quality].enableForegroundLayer,
+        formationProgress: snap.formationProgress,
+        morphProgress: snap.morphProgress,
+        globeRotation: snap.globeRotationRad,
+        globePulse: snap.globePulseRad,
+        globeCenterX: gp.centerWorldX,
+        globeCenterY: gp.centerWorldY,
+        globeRadius: gp.radiusWorld,
+        globeAlphaScale: gp.globeAlphaScale,
+        wakePositions,
+        wakeVelocities,
+        coreColor: palette.coreColor,
+        sparkColor: palette.sparkColor,
+        haloColor: palette.haloColor,
+        themeAlpha: palette.alphaGain,
+        isDark: themeMode === "dark",
+      }),
     });
     materialRef.current = mat;
+
+    // Re-upload LUT cleanly on WebGL context restore
+    const canvasEl = gl.domElement;
+    const handleRestore = () => {
+      updateRiverLutTexture(tex, controllerStateRef.current.measurements, tier, themeMode);
+      lastVersionRef.current = controllerStateRef.current.measurementsVersion;
+      lutUploadedRef.current = true;
+    };
+    canvasEl.addEventListener("webglcontextrestored", handleRestore);
 
     updateRiverLutTexture(tex, snap.measurements, tier, themeMode);
     lastVersionRef.current = snap.measurementsVersion;
@@ -164,6 +171,7 @@ export function RiverParticles3D({
     }
 
     return () => {
+      canvasEl.removeEventListener("webglcontextrestored", handleRestore);
       if (pts) pts.visible = false;
       lutUploadedRef.current = false;
       disposeRiverGpuResources(null, mat, tex);
@@ -192,25 +200,34 @@ export function RiverParticles3D({
     }
 
     if (!snap.prefersReducedMotion && !snap.isHidden && !snap.isBelowFooter) {
-      const rate = Math.max(0.03, snap.flowSpeedFactor + snap.scrollFlowBias);
-      flowOffsetRef.current = (flowOffsetRef.current + 0.0135 * rate * safeDt) % 1;
+      const ambientFlow =
+        0.024 * (0.45 + 1.15 * snap.flowSpeedFactor) + 0.038 * snap.scrollFlowBias;
+      flowOffsetRef.current = (flowOffsetRef.current + ambientFlow * safeDt) % 1;
+      ambientTimeRef.current += safeDt * (0.72 + 0.65 * snap.flowSpeedFactor);
     }
 
     const halfW = viewport.width * 0.5;
     const halfH = viewport.height * 0.5;
 
-    // Update persistent 10-tap 3D spatial wake trail only once morph opens River wake zone
+    // Update persistent 10-tap 3D spatial wake trail across active River flow
+    let hasActiveWake = 0;
     if (snap.morphProgress >= 0.35) {
       stepWakeTrail(
         wakeTrailRef.current,
         safeDt,
-        snap.pointerFine && snap.pointerActive && !snap.prefersReducedMotion,
+        snap.pointerActive && !snap.prefersReducedMotion,
         snap.pointerNdcX * halfW,
         snap.pointerNdcY * halfH,
-        snap.pointerVx / Math.max(1, size.width) * viewport.width,
-        -snap.pointerVy / Math.max(1, size.height) * viewport.height,
+        (snap.pointerVx / Math.max(1, size.width)) * viewport.width,
+        (-snap.pointerVy / Math.max(1, size.height)) * viewport.height,
         snap.pointerWake,
       );
+      for (let k = 0; k < WAKE_TRAIL_SLOTS; k += 1) {
+        if (wakeTrailRef.current.positions[k].w > 0.01) {
+          hasActiveWake = 1;
+          break;
+        }
+      }
     }
 
     const docH = Math.max(snap.docHeight, size.height, 1);
@@ -218,8 +235,8 @@ export function RiverParticles3D({
     const viewSpanNorm = Math.max(0.04, size.height / docH);
     const gp = RIVER_GLOBE_TIER_PROFILES[tier];
 
-    const u = mat.uniforms;
-    u.uTime.value = snap.simTimeSec;
+    const u = ensureRiverShaderUniforms(mat.uniforms, tex);
+    u.uTime.value = snap.prefersReducedMotion ? snap.simTimeSec : ambientTimeRef.current;
     u.uFlowOffset.value = flowOffsetRef.current;
     u.uViewTopNorm.value = viewTopNorm;
     u.uViewSpanNorm.value = viewSpanNorm;
@@ -239,6 +256,12 @@ export function RiverParticles3D({
     (u.uGlobeCenter.value as THREE.Vector2).set(gp.centerWorldX, gp.centerWorldY);
     u.uGlobeRadius.value = gp.radiusWorld;
     u.uGlobeAlphaScale.value = gp.globeAlphaScale;
+    (u.uPointerNdc.value as THREE.Vector2).set(
+      snap.pointerActive ? snap.pointerNdcX : 0,
+      snap.pointerActive ? snap.pointerNdcY : 0,
+    );
+    u.uPointerWake.value = snap.pointerWake;
+    u.uHasActiveWake.value = hasActiveWake;
 
     // Re-point uniform arrays cleanly (zero new Vector4 allocations)
     for (let k = 0; k < WAKE_TRAIL_SLOTS; k += 1) {

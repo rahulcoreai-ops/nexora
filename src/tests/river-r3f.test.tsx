@@ -13,6 +13,8 @@ import {
   LUT_ROWS,
   RIVER_FRAGMENT_SHADER,
   RIVER_VERTEX_SHADER,
+  createRiverShaderUniforms,
+  ensureRiverShaderUniforms,
 } from "@/components/river/r3f/river-shaders";
 import {
   WAKE_LIFETIME_SEC,
@@ -219,5 +221,60 @@ describe("River of Intelligence — Production R3F 3D Architecture", () => {
       </RiverProvider>,
     );
     expect(screen.getByTestId("river-of-intelligence-canvas")).toBeDefined();
+  });
+
+  it("initializes and preserves 100% of GLSL uniforms including uHasActiveWake across creation & HMR repair", () => {
+    const tex = createRiverLutTexture();
+    const wake = createWakeTrailState();
+    const uniforms = createRiverShaderUniforms({
+      lutTexture: tex,
+      simTimeSec: 0,
+      flowOffset: 0,
+      dpr: 1,
+      sizeScale: 1,
+      breath: 1,
+      isMobile: false,
+      enableForeground: true,
+      formationProgress: 1,
+      morphProgress: 0,
+      globeRotation: 0,
+      globePulse: 0,
+      globeCenterX: -2.26,
+      globeCenterY: 2.62,
+      globeRadius: 1.06,
+      globeAlphaScale: 0.8,
+      wakePositions: wake.positions,
+      wakeVelocities: wake.velocities,
+      coreColor: "#c7f36b",
+      sparkColor: "#f4ffe0",
+      haloColor: "#8fc441",
+      themeAlpha: 0.85,
+      isDark: true,
+    });
+
+    const uniformRegex = /uniform\s+\w+\s+([a-zA-Z0-9_]+)(?:\s*\[\s*\d+\s*\])?;/g;
+    const shaderSources = `${RIVER_VERTEX_SHADER}\n${RIVER_FRAGMENT_SHADER}`;
+    const declaredUniforms = new Set<string>();
+    for (const match of shaderSources.matchAll(uniformRegex)) {
+      declaredUniforms.add(match[1]);
+    }
+
+    expect(declaredUniforms.has("uHasActiveWake")).toBe(true);
+    for (const name of declaredUniforms) {
+      expect(uniforms[name]).toBeDefined();
+      expect(uniforms[name]?.value).toBeDefined();
+    }
+
+    // Simulate stale ShaderMaterial uniform dictionary missing uHasActiveWake during HMR
+    const partialUniforms: Record<string, THREE.IUniform<unknown>> = {
+      uTime: { value: 1.2 },
+    };
+    const repaired = ensureRiverShaderUniforms(partialUniforms, tex);
+    expect(repaired.uHasActiveWake).toBeDefined();
+    expect(() => {
+      repaired.uHasActiveWake.value = 1;
+    }).not.toThrow();
+    expect(repaired.uHasActiveWake.value).toBe(1);
+    tex.dispose();
   });
 });

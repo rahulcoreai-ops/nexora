@@ -30,36 +30,38 @@ export const PLAN_CATALOG: readonly PlanDefinition[] = [
   {
     id: "free-explorer",
     name: "Free Explorer",
-    badge: "Launch Tier",
+    badge: "START FREE",
     summary:
       "Start learning structured prompting and working inside the adaptive workspace.",
-    usageNote: "Usage limits apply · Server-configurable entitlements",
+    usageNote: "Configurable usage limits",
     featured: false,
     ctaLabel: "Start for Free",
     ctaHref: "#get-started",
     features: [
-      "Start learning",
-      "Basic AI workspace access",
+      "Basic AI Workspace",
       "Beginner Academy",
-      "Basic Prompt Playground",
+      "Basic Prompt Coach",
+      "Essential Memory",
+      "Starter Prompt Playground",
     ],
   },
   {
     id: "ai-plus",
     name: "AI Plus",
-    badge: "Extended Access",
+    badge: "MORE ROOM TO CREATE",
     summary:
-      "Deeper prompt coaching, expanded academy tracks, and persistent project context.",
-    usageNote: "Higher configurable AI usage · Usage limits apply",
+      "Deeper prompt coaching, expanded academy tracks, and persistent project context for serious builders and learners.",
+    usageNote: "Higher configurable usage",
     featured: true,
     ctaLabel: "Explore AI Plus",
-    ctaHref: "#get-started",
+    ctaHref: "#pricing",
     features: [
       "Higher configurable AI usage",
       "Advanced Prompt Coach",
-      "Broader Academy access",
-      "More Playground capabilities",
-      "Advanced project and context features",
+      "Expanded Academy tracks",
+      "More Prompt Playground capabilities",
+      "Persistent project context",
+      "Advanced projects and workflows",
     ],
   },
 ] as const;
@@ -67,6 +69,7 @@ export const PLAN_CATALOG: readonly PlanDefinition[] = [
 export interface AcademyTier {
   id: string;
   level: string;
+  icon: "sprout" | "layers" | "box" | "waypoints" | "crown";
   focus: string;
   progressPercent: number;
   challenge: string;
@@ -79,64 +82,76 @@ export const ACADEMY_TIERS: readonly AcademyTier[] = [
   {
     id: "beginner",
     level: "Beginner",
+    icon: "sprout",
     focus: "Prompt basics, clear context, and output definition.",
     progressPercent: 100,
     challenge: "Rewrite a vague one-line request into a structured task brief.",
     exercise: "Define audience, deliverable format, and two explicit boundaries.",
     quizSample: "Which missing input causes the highest output ambiguity?",
-    milestone: "Core Spec Builder — verified by practical rubric",
+    milestone: "Core Spec Builder — verified by practical rubric.",
   },
   {
     id: "intermediate",
     level: "Intermediate",
+    icon: "layers",
     focus: "Task framing, constraints, examples, and deliberate iteration.",
     progressPercent: 72,
     challenge: "Guide style and tone using two contrast examples without over-constraining.",
     exercise: "Compare zero-shot vs few-shot behavior on a real planning task.",
     quizSample: "When should negative constraints replace stylistic adjectives?",
-    milestone: "Structured Iterator — verified by practical rubric",
+    milestone: "Structured Iterator — verified by practical rubric.",
   },
   {
     id: "advanced",
     level: "Advanced",
+    icon: "box",
     focus: "Context engineering, task decomposition, chaining, and evaluation.",
     progressPercent: 48,
     challenge: "Split a multi-step research synthesis into verifiable intermediate checks.",
     exercise: "Attach scoped project context while isolating unrelated notes.",
     quizSample: "How do you prevent context drift across chained steps?",
-    milestone: "Context Architect — verified by practical rubric",
+    milestone: "Context Architect — verified by practical rubric.",
   },
   {
     id: "pro",
     level: "Pro",
+    icon: "waypoints",
     focus: "Reusable prompt systems, tool use boundaries, and workflow design.",
     progressPercent: 25,
     challenge: "Design a parameterized prompt template with explicit acceptance criteria.",
     exercise: "Evaluate three variants against clarity, grounding, and edge-case handling.",
     quizSample: "What belongs in a reusable system brief vs per-run input?",
-    milestone: "Workflow Designer — verified by practical rubric",
+    milestone: "Workflow Designer — verified by practical rubric.",
   },
   {
     id: "master",
     level: "Master",
+    icon: "crown",
     focus: "AI system design, robust context architecture, and capstone builds.",
     progressPercent: 10,
     challenge: "Architect an end-to-end human-in-the-loop review workflow.",
     exercise: "Audit failure modes, memory isolation, and evaluation rubrics.",
     quizSample: "How do you separate one-off corrections from durable preferences?",
-    milestone: "Capstone Readiness — verified by practical rubric",
+    milestone: "Capstone Readiness — verified by practical rubric.",
   },
 ] as const;
+
+export interface PlaygroundVariantLine {
+  label: string;
+  value: string;
+}
 
 export interface PlaygroundScenario {
   id: string;
   title: string;
+  icon: "layers" | "code-xml";
   originalPrompt: string;
   improvedPrompt: string;
   variants: readonly {
     id: string;
     label: string;
     prompt: string;
+    structuredLines: readonly PlaygroundVariantLine[];
     outputSummary: string;
     tradeOff: string;
   }[];
@@ -146,72 +161,194 @@ export const PLAYGROUND_SCENARIOS: readonly PlaygroundScenario[] = [
   {
     id: "product-brief",
     title: "Product Spec Clarification",
+    icon: "layers",
     originalPrompt: "Help me write a landing page for my study app.",
     improvedPrompt:
-      "Draft a structured landing page outline for a spaced-repetition study app targeting university students. Include hero positioning, 3 concrete workflow steps, and clear free-tier boundaries without fabricated metrics.",
+      "Draft a structured landing page outline for a spaced-repetition study app targeting university students. Include hero positioning, three concrete workflow steps (e.g., create study sets, review with spaced repetition, track progress), and clear, honest free-tier boundaries (e.g., limited study sets and essential features).",
     variants: [
       {
         id: "concise",
         label: "Concise Spec",
         prompt:
-          "Audience: university students. Goal: landing page outline (hero + 3 steps + honest free tier). Tone: calm, direct. Avoid hype.",
+          "Audience: university students. Goal: landing page outline (hero + 3 steps + honest free tier). Tone: calm, direct, and clear. Constraints: no fabricated metrics, keep it concise and actionable.",
+        structuredLines: [
+          { label: "Audience", value: "university students." },
+          {
+            label: "Goal",
+            value: "landing page outline (hero + 3 steps + honest free tier).",
+          },
+          { label: "Tone", value: "calm, direct, and clear." },
+          {
+            label: "Constraints",
+            value: "no fabricated metrics, keep it concise and actionable.",
+          },
+        ],
         outputSummary:
           "Produces a tight 5-block wireframe with scannable copy and clear hierarchy in one pass.",
-        tradeOff: "Fastest to review; lighter on edge-case copy notes.",
+        tradeOff: "Fastest to review, lighter on edge-case copy notes.",
       },
       {
         id: "critique",
         label: "Structured Critique",
         prompt:
-          "First list 3 missing product constraints for a student study app landing page, then propose the headline and section flow.",
+          "Audience: university students comparing spaced-repetition tools. Objective: surface gaps before drafting landing page copy. Missing requirements: course deck limits, import workflow, review cadence. Quality criteria: verifiable workflow clarity and plain language. Constraints: no invented social proof or unverified benchmarks. Potential ambiguity: guest preview vs free account limits.",
+        structuredLines: [
+          {
+            label: "Audience",
+            value: "university students comparing spaced-repetition study tools.",
+          },
+          {
+            label: "Objective",
+            value: "diagnose messaging gaps before drafting final section copy.",
+          },
+          {
+            label: "Missing requirements",
+            value: "deck import format, offline review rules, free-tier study set limit.",
+          },
+          {
+            label: "Quality criteria",
+            value: "scannable hierarchy, honest feature scope, verifiable steps.",
+          },
+          {
+            label: "Constraints",
+            value: "no fabricated student testimonials, ratings, or pass-rate claims.",
+          },
+          {
+            label: "Potential ambiguity",
+            value: "clarify how spaced-repetition intervals adapt after missed days.",
+          },
+        ],
         outputSummary:
-          "Surfaces target course types and pricing questions before generating final page sections.",
-        tradeOff: "Adds a brief discovery turn in exchange for higher alignment.",
+          "Audits missing product facts and pricing boundaries first, then delivers an aligned outline.",
+        tradeOff: "Adds a diagnostic pass up front in exchange for fewer revisions later.",
       },
       {
         id: "stepwise",
         label: "Stepwise Plan",
         prompt:
-          "Create a 2-stage output: (1) Messaging table mapping student pain to product feature; (2) Section-by-section wireframe.",
+          "Step 1: Understand the goal — clarify exam retention value for students. Step 2: Define requirements — hero positioning, 3 study steps, transparent free tier. Step 3: Structure the solution — map each student workflow moment to a page block. Step 4: Produce the output — draft concise copy blocks and CTA labels. Step 5: Validate the result — check tone clarity and zero unverified claims.",
+        structuredLines: [
+          {
+            label: "Step 1: Understand the goal",
+            value: "focus on predictable exam retention for university students.",
+          },
+          {
+            label: "Step 2: Define requirements",
+            value: "hero positioning, 3 workflow steps, and transparent free-tier limits.",
+          },
+          {
+            label: "Step 3: Structure the solution",
+            value: "pair study-set creation, spaced review, and progress visibility.",
+          },
+          {
+            label: "Step 4: Produce the output",
+            value: "assemble clean headline, step copy, and grounded CTA microcopy.",
+          },
+          {
+            label: "Step 5: Validate the result",
+            value: "confirm zero invented metrics and direct, calm student tone.",
+          },
+        ],
         outputSummary:
-          "Connects each page section directly to a verifiable student workflow outcome.",
-        tradeOff: "Slightly longer output; easiest to hand off to design.",
+          "Builds an auditable section-by-section blueprint connecting student friction to clear product blocks.",
+        tradeOff: "Slightly longer structured reasoning; easiest for design and copy handoff.",
       },
     ],
   },
   {
     id: "code-review",
     title: "Technical Refactor Brief",
+    icon: "code-xml",
     originalPrompt: "Fix this React form so it validates better.",
     improvedPrompt:
-      "Review this client-side signup form for accessibility and input validation. Keep existing TypeScript types strict, preserve keyboard focus order, and return minimal targeted diffs.",
+      "Review this client-side signup form for accessibility and deterministic input validation in React TypeScript. Preserve existing exported types, keep keyboard focus order intact, bind errors with aria-describedby, and return minimal targeted diffs with unit tests.",
     variants: [
       {
         id: "concise",
         label: "Concise Spec",
         prompt:
-          "Audit form validation + aria-describedby error binding in TypeScript. Return minimal diff and test cases.",
+          "Audience: frontend TypeScript engineers. Goal: harden client-side validation + aria-describedby error binding. Tone: precise, diff-focused, terse. Constraints: zero breaking API changes, include focused Vitest assertions.",
+        structuredLines: [
+          { label: "Audience", value: "frontend engineers maintaining strict React TypeScript." },
+          {
+            label: "Goal",
+            value: "fix field validation timing and aria-describedby error associations.",
+          },
+          { label: "Tone", value: "precise, technical, and diff-oriented." },
+          {
+            label: "Constraints",
+            value: "no new form dependencies, keep public component props backwards-compatible.",
+          },
+        ],
         outputSummary:
-          "Pinpoints missing aria-invalid bindings and produces a focused patch.",
-        tradeOff: "Assumes surrounding state management stays unchanged.",
+          "Pinpoints unbound invalid states and generates a minimal patch with unit test assertions.",
+        tradeOff: "Assumes surrounding submit transport and server contract stay unchanged.",
       },
       {
         id: "critique",
         label: "Structured Critique",
         prompt:
-          "Identify UX and accessibility gaps first (focus, announcements, server error display), then propose the schema update.",
+          "Audience: React accessibility & form maintainers. Objective: separate WCAG focus defects from schema validation rules. Missing requirements: blur vs submit validation timing, screen-reader live announcement. Quality criteria: full keyboard operability and deterministic error copy. Constraints: avoid re-rendering unrelated sibling inputs. Potential ambiguity: password rule visibility before first blur.",
+        structuredLines: [
+          {
+            label: "Audience",
+            value: "engineering reviewers auditing accessibility and state safety.",
+          },
+          {
+            label: "Objective",
+            value: "isolate keyboard focus issues from input schema validation gaps.",
+          },
+          {
+            label: "Missing requirements",
+            value: "first-invalid-field focus handoff and server error reconciliation.",
+          },
+          {
+            label: "Quality criteria",
+            value: "aria-invalid sync, non-shifting inline helper layout, strict types.",
+          },
+          {
+            label: "Constraints",
+            value: "preserve existing DOM landmarks and avoid full form rewrite.",
+          },
+          {
+            label: "Potential ambiguity",
+            value: "define whether password strength validates on change or blur.",
+          },
+        ],
         outputSummary:
-          "Separates accessibility findings from validation logic before code edits.",
-        tradeOff: "More diagnostic detail before implementation.",
+          "Surfaces focus management and ARIA edge cases separately before proposing schema updates.",
+        tradeOff: "More diagnostic commentary before patch output; prevents brittle UX fixes.",
       },
       {
         id: "stepwise",
         label: "Stepwise Plan",
         prompt:
-          "List failing edge cases, define boundary schema rules, then map each rule to an accessible inline error state.",
+          "Step 1: Understand the goal — audit current validation triggers and focus traps. Step 2: Define requirements — specify boundary schema checks for email and password. Step 3: Structure the solution — map each error key to an id and aria-describedby attribute. Step 4: Produce the output — apply targeted handler and JSX patch. Step 5: Validate the result — run typecheck and keyboard validation test suite.",
+        structuredLines: [
+          {
+            label: "Step 1: Understand the goal",
+            value: "audit existing onSubmit/onBlur flow and focus order.",
+          },
+          {
+            label: "Step 2: Define requirements",
+            value: "list deterministic field rules and required inline feedback messages.",
+          },
+          {
+            label: "Step 3: Structure the solution",
+            value: "bind each error slot to input via aria-invalid and aria-describedby.",
+          },
+          {
+            label: "Step 4: Produce the output",
+            value: "write minimal TypeScript refactor keeping existing props intact.",
+          },
+          {
+            label: "Step 5: Validate the result",
+            value: "verify keyboard navigation, screen-reader text, and strict typecheck.",
+          },
+        ],
         outputSummary:
-          "Produces a testable matrix pairing edge cases with DOM assertions.",
-        tradeOff: "Best for shared team components; slightly more verbose.",
+          "Produces a sequenced refactor checklist pairing every boundary rule with a verifiable test case.",
+        tradeOff: "Highest upfront rigor; ideal for shared component library forms.",
       },
     ],
   },
