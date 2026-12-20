@@ -1259,7 +1259,7 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
       });
 
     const t0 = await sampleOrbitGeometry();
-    await page.waitForTimeout(950);
+    await page.waitForTimeout(1300);
     const t1 = await sampleOrbitGeometry();
 
     expect(t0.satelliteOverlaps).toEqual([]);

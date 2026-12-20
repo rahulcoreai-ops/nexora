@@ -862,47 +862,41 @@
     inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 22%, transparent);
 }
 
-/* Get Started Ecosystem Showcase — Glass Shell & Five-Identity Cards */
+/* Get Started Ecosystem Showcase — Refined Architectural Liquid Glass */
 .nx-get-started-shell {
-  background: linear-gradient(142deg,
-      rgba(20, 26, 22, 0.84) 0%,
-      rgba(12, 15, 13, 0.88) 54%,
-      rgba(22, 31, 18, 0.86) 100%);
-  border: 1px solid color-mix(in srgb, var(--nx-accent) 22%, var(--nx-border-strong));
+  background: linear-gradient(
+    155deg,
+    rgba(20, 24, 22, 0.9) 0%,
+    rgba(13, 16, 15, 0.94) 100%
+  );
+  border: 1px solid var(--nx-border);
   box-shadow:
-    0 24px 56px -28px rgba(0, 0, 0, 0.78),
-    0 0 28px -18px color-mix(in srgb, var(--nx-accent) 24%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 20%, transparent);
+    0 24px 52px -28px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .nx-ecosystem-center-card {
   background: linear-gradient(
-    158deg,
-    rgba(39, 53, 31, 0.96) 0%,
-    rgba(16, 22, 17, 0.98) 64%,
-    rgba(48, 69, 31, 0.95) 100%
+    165deg,
+    rgba(28, 34, 30, 0.96) 0%,
+    rgba(17, 21, 19, 0.98) 100%
   );
-  border: 1.5px solid color-mix(in srgb, var(--nx-accent) 84%, transparent);
+  border: 1px solid color-mix(in srgb, var(--nx-accent) 48%, var(--nx-border-strong));
   box-shadow:
-    0 24px 48px -14px rgba(0, 0, 0, 0.86),
-    0 0 38px -6px color-mix(in srgb, var(--nx-accent) 58%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 52%, transparent);
+    0 20px 44px -18px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .nx-ecosystem-node-card {
   background: linear-gradient(
-    152deg,
-    rgba(32, 41, 34, 0.88) 0%,
-    rgba(15, 20, 17, 0.92) 100%
+    165deg,
+    rgba(26, 31, 28, 0.92) 0%,
+    rgba(18, 22, 20, 0.96) 100%
   );
-  border: 1px solid color-mix(in srgb, var(--nx-accent) 20%, var(--nx-border-strong));
+  border: 1px solid var(--nx-border-strong);
   box-shadow:
-    0 18px 36px -16px rgba(0, 0, 0, 0.8),
-    0 0 18px -12px color-mix(in srgb, var(--nx-accent) 26%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -1px 0 color-mix(in srgb, var(--nx-accent) 12%, transparent);
+    0 14px 32px -16px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
 
 @supports (backdrop-filter: blur(1px)) {
@@ -915,38 +909,37 @@
 }
 
 :root[data-theme="light"] .nx-get-started-shell {
-  background: linear-gradient(142deg,
-      rgba(255, 255, 255, 0.88) 0%,
-      rgba(244, 247, 240, 0.9) 58%,
-      rgba(235, 241, 226, 0.89) 100%);
-  border-color: color-mix(in srgb, var(--nx-accent) 24%, var(--nx-border));
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(246, 247, 243, 0.94) 100%
+  );
+  border-color: var(--nx-border);
   box-shadow:
-    0 20px 46px -24px rgba(23, 27, 23, 0.14),
-    0 0 24px -16px color-mix(in srgb, var(--nx-accent) 18%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    0 18px 42px -24px rgba(23, 27, 23, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
 :root[data-theme="light"] .nx-ecosystem-center-card {
-  background: linear-gradient(158deg,
-      rgba(255, 255, 255, 1) 0%,
-      rgba(242, 247, 236, 0.99) 70%,
-      rgba(227, 236, 214, 0.98) 100%);
-  border-color: color-mix(in srgb, var(--nx-accent) 68%, var(--nx-border));
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(245, 248, 242, 0.98) 100%
+  );
+  border-color: color-mix(in srgb, var(--nx-accent) 46%, var(--nx-border));
   box-shadow:
-    0 18px 40px -18px rgba(23, 27, 23, 0.2),
-    0 0 22px -10px color-mix(in srgb, var(--nx-accent) 32%, transparent),
+    0 18px 38px -18px rgba(23, 27, 23, 0.16),
     inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
 :root[data-theme="light"] .nx-ecosystem-node-card {
   background: linear-gradient(
-    152deg,
-    rgba(255, 255, 255, 0.92) 0%,
-    rgba(241, 245, 236, 0.95) 100%
+    165deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(248, 249, 246, 0.97) 100%
   );
-  border-color: color-mix(in srgb, var(--nx-accent) 22%, var(--nx-border-strong));
+  border-color: var(--nx-border);
   box-shadow:
-    0 16px 34px -18px rgba(23, 27, 23, 0.18),
-    0 0 14px -10px color-mix(in srgb, var(--nx-accent) 16%, transparent),
+    0 12px 28px -16px rgba(23, 27, 23, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 1);
 }

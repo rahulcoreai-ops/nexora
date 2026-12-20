@@ -39,7 +39,7 @@ const ECOSYSTEM_CARDS: readonly EcosystemCardSpec[] = [
     href: "#workspace",
     icon: "layers",
     sequenceOrder: 0,
-    baseAngle: Math.PI, // Left-mid orbital origin
+    baseAngle: Math.PI,
   },
   {
     id: "academy",
@@ -48,7 +48,7 @@ const ECOSYSTEM_CARDS: readonly EcosystemCardSpec[] = [
     href: "#academy",
     icon: "graduation-cap",
     sequenceOrder: 1,
-    baseAngle: -Math.PI / 2, // Upper orbital crown
+    baseAngle: -Math.PI / 2,
   },
   {
     id: "playground",
@@ -57,7 +57,7 @@ const ECOSYSTEM_CARDS: readonly EcosystemCardSpec[] = [
     href: "#playground",
     icon: "terminal",
     sequenceOrder: 2,
-    baseAngle: 0, // Right-mid orbital origin
+    baseAngle: 0,
   },
   {
     id: "prompt-library",
@@ -67,13 +67,14 @@ const ECOSYSTEM_CARDS: readonly EcosystemCardSpec[] = [
     icon: "book-open-text",
     badge: "New",
     sequenceOrder: 3,
-    baseAngle: Math.PI / 2, // Front lower arc
+    baseAngle: Math.PI / 2,
   },
 ] as const;
 
 const STAGGER_STEP_S = 0.14;
 const BASE_DELAY_S = 0.06;
-const ORBIT_RAD_PER_SEC = 0.24; // Smooth planetary orbit (~26s/revolution)
+// Calm, organic planetary drift (~66s full revolution) rather than a rapid mechanical carousel
+const ORBIT_RAD_PER_SEC = 0.095;
 
 const subscribeSmBreakpoint = (cb: () => void) => {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -88,6 +89,65 @@ const getIsOrbitalSnapshot = (): boolean => {
   if (typeof window === "undefined") return true;
   return window.innerWidth >= 640;
 };
+
+/**
+ * Compact, realistic product-module UI preview inside each ecosystem card.
+ * Uses strictly grounded demo representations of real NEXORA workflows.
+ */
+function ModuleMiniPreview({ id }: { id: EcosystemCardSpec["id"] }) {
+  switch (id) {
+    case "workspace":
+      return (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-nx-border/80 bg-nx-bg-secondary/75 px-2.5 py-1.5 text-[11px] text-nx-text-secondary">
+          <span className="truncate font-mono text-[10.5px] text-nx-text-primary/85">
+            Draft brief...
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-medium text-nx-accent">
+            <span className="size-1.5 rounded-full bg-nx-accent" aria-hidden="true" />
+            Context
+          </span>
+        </div>
+      );
+    case "academy":
+      return (
+        <div className="space-y-1.5 rounded-lg border border-nx-border/80 bg-nx-bg-secondary/75 px-2.5 py-1.5">
+          <div className="flex items-center justify-between text-[10.5px]">
+            <span className="font-medium text-nx-text-primary/90">Stage 01</span>
+            <span className="text-nx-text-secondary">5 Tracks</span>
+          </div>
+          <div className="grid grid-cols-5 gap-1" aria-hidden="true">
+            <span className="h-1 rounded-full bg-nx-accent" />
+            <span className="h-1 rounded-full bg-nx-accent/55" />
+            <span className="h-1 rounded-full bg-nx-border-strong" />
+            <span className="h-1 rounded-full bg-nx-border-strong" />
+            <span className="h-1 rounded-full bg-nx-border-strong" />
+          </div>
+        </div>
+      );
+    case "playground":
+      return (
+        <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-nx-border/80 bg-nx-bg-secondary/75 p-1 text-[10.5px]">
+          <span className="rounded-md px-2 py-1 text-center text-nx-text-secondary">
+            Original
+          </span>
+          <span className="rounded-md border border-nx-accent/40 bg-nx-accent/12 px-2 py-1 text-center font-medium text-nx-accent">
+            Improved
+          </span>
+        </div>
+      );
+    case "prompt-library":
+      return (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-nx-border/80 bg-nx-bg-secondary/75 px-2.5 py-1.5 text-[11px]">
+          <span className="truncate font-medium text-nx-text-primary/90">
+            Coding · TS Diff
+          </span>
+          <span className="shrink-0 text-[10.5px] text-nx-accent">
+            Saved
+          </span>
+        </div>
+      );
+  }
+}
 
 interface OrbitalSatelliteCardProps {
   card: EcosystemCardSpec;
@@ -120,7 +180,7 @@ function OrbitalSatelliteCard({
   const delay = BASE_DELAY_S + card.sequenceOrder * STAGGER_STEP_S;
 
   const hoverSpring = useSpring(isInteractiveFocus ? 1 : 0, {
-    stiffness: 320,
+    stiffness: 260,
     damping: 26,
   });
 
@@ -135,49 +195,41 @@ function OrbitalSatelliteCard({
   const x = useTransform(theta, (t) => Math.round(rx * Math.cos(t) * 10) / 10);
   const y = useTransform(theta, (t) => Math.round(ry * Math.sin(t) * 10) / 10);
 
+  // Keep Z strictly positive (+24..+100px) so Chromium 3D hit-testing never loses rear cards
   const z = useTransform([depth, hoverSpring], ([d, h]: number[]) =>
-    prefersReducedMotion ? 60 + h * 30 : 64 + d * 56 + h * 42,
+    prefersReducedMotion ? 60 + h * 24 : 60 + d * 36 + h * 28,
   );
   const scale = useTransform([depth, hoverSpring], ([d, h]: number[]) =>
-    prefersReducedMotion
-      ? 1 + h * 0.03
-      : 0.86 + (d + 1) * 0.095 + h * 0.055,
+    prefersReducedMotion ? 1 + h * 0.025 : 0.92 + (d + 1) * 0.055 + h * 0.035,
   );
   const opacity = useTransform([depth, hoverSpring], ([d, h]: number[]) =>
-    prefersReducedMotion ? 1 : Math.min(1, 0.76 + (d + 1) * 0.12 + h * 0.24),
+    prefersReducedMotion ? 1 : Math.min(1, 0.84 + (d + 1) * 0.08 + h * 0.16),
   );
+  // Restrained, natural perspective tilt (zero horizontal twist / rotateZ wobble)
   const rotateY = useTransform([theta, hoverSpring], ([t, h]: number[]) =>
-    prefersReducedMotion ? 0 : -11 * Math.cos(t) * (1 - h * 0.75),
+    prefersReducedMotion ? 0 : -5.5 * Math.cos(t) * (1 - h * 0.85),
   );
   const rotateX = useTransform([theta, hoverSpring], ([t, h]: number[]) =>
-    prefersReducedMotion ? 0 : -4.5 * Math.sin(t) * (1 - h * 0.75),
+    prefersReducedMotion ? 0 : -2.5 * Math.sin(t) * (1 - h * 0.85),
   );
-  const rotateZ = useTransform([theta, hoverSpring], ([t, h]: number[]) =>
-    prefersReducedMotion ? 0 : 1.6 * Math.cos(t) * (1 - h * 0.75),
-  );
+
   const zIndexTransform = useTransform([depth, hoverSpring], ([d, h]: number[]) => {
     if (h > 0.05) return 50;
     if (prefersReducedMotion) return card.id === "prompt-library" ? 32 : 20;
-    return d > 0.25 ? 32 + Math.round(d * 10) : 12 + Math.round((d + 1) * 5);
+    return d > 0.25 ? 32 + Math.round(d * 8) : 12 + Math.round((d + 1) * 5);
   });
 
   return (
     <motion.div
       data-testid={`ecosystem-motion-${card.id}`}
       data-sequence-index={card.sequenceOrder}
-      initial={
-        prefersReducedMotion ? false : { opacity: 0, scale: 0.9 }
-      }
-      animate={
-        isVisible
-          ? { opacity: 1, scale: 1 }
-          : { opacity: 0, scale: 0.9 }
-      }
+      initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.94 }}
+      animate={isVisible ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.94 }}
       transition={
         prefersReducedMotion
           ? { duration: 0 }
           : {
-              duration: 0.48,
+              duration: 0.45,
               delay,
               ease: [0.22, 1, 0.36, 1],
             }
@@ -189,7 +241,7 @@ function OrbitalSatelliteCard({
         top: "50%",
         width: `${cardWidth}px`,
         marginLeft: `${-cardWidth / 2}px`,
-        marginTop: "-46px",
+        marginTop: "-58px",
         zIndex: isInteractiveFocus ? 50 : zIndexTransform,
         transformStyle: "preserve-3d",
       }}
@@ -204,7 +256,6 @@ function OrbitalSatelliteCard({
           opacity,
           rotateX,
           rotateY,
-          rotateZ,
           transformStyle: "preserve-3d",
           willChange: "transform, opacity",
         }}
@@ -221,28 +272,30 @@ function OrbitalSatelliteCard({
               ? undefined
               : (e) => onNavigateAnchor?.(e, card.href)
           }
-          className="nx-ecosystem-node-card pointer-events-auto group flex min-h-[84px] flex-col justify-between gap-1.5 rounded-[18px] px-3.5 py-2.5 text-left no-underline transition-[border-color,box-shadow] duration-200 ease-out hover:border-nx-accent/75 hover:shadow-[0_20px_38px_-14px_var(--nx-accent-glow)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nx-accent"
+          className="nx-ecosystem-node-card pointer-events-auto group flex flex-col justify-between gap-2 rounded-[16px] p-3 text-left no-underline transition-[border-color,box-shadow] duration-200 ease-out hover:border-nx-accent/65 hover:shadow-[0_18px_36px_-16px_rgba(0,0,0,0.6)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nx-accent"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex size-7.5 shrink-0 items-center justify-center rounded-lg border border-nx-accent/45 bg-nx-accent/14 text-nx-accent transition-transform duration-200 group-hover:scale-110 group-hover:border-nx-accent/75">
-              <AnimatedIcon name={card.icon} size={15} animated={false} />
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex size-6.5 shrink-0 items-center justify-center rounded-md border border-nx-border-strong bg-nx-surface-elevated/70 text-nx-text-secondary transition-colors group-hover:border-nx-accent/55 group-hover:text-nx-accent">
+                <AnimatedIcon name={card.icon} size={14} animated={false} />
+              </span>
+              <span className="font-heading text-[13px] font-semibold leading-tight text-nx-text-primary transition-colors group-hover:text-nx-accent">
+                {card.title}
+              </span>
+            </div>
 
             {card.badge ? (
-              <span className="shrink-0 whitespace-nowrap rounded-full border border-nx-accent/60 bg-nx-accent-subtle px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-nx-accent">
+              <span className="shrink-0 whitespace-nowrap rounded-full border border-nx-accent/50 bg-nx-accent-subtle px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-nx-accent">
                 {card.badge}
               </span>
             ) : null}
           </div>
 
-          <div className="space-y-0.5">
-            <span className="block font-heading text-[13px] font-semibold leading-tight text-nx-text-primary transition-colors group-hover:text-nx-accent">
-              {card.title}
-            </span>
-            <span className="block line-clamp-2 text-[11px] leading-[1.3] text-nx-text-secondary">
-              {card.description}
-            </span>
-          </div>
+          <p className="text-[11px] leading-[1.32] text-nx-text-secondary">
+            {card.description}
+          </p>
+
+          <ModuleMiniPreview id={card.id} />
         </Link>
       </motion.div>
     </motion.div>
@@ -325,9 +378,9 @@ export function EcosystemShowcase({
   };
 
   const stageWidth = Math.max(460, Math.min(608, measuredWidth));
-  const cardWidth = stageWidth >= 550 ? 172 : 154;
-  const rx = Math.max(152, Math.round((stageWidth - cardWidth - 10) / 2));
-  const ry = stageWidth >= 550 ? 112 : 106;
+  const cardWidth = stageWidth >= 550 ? 196 : 168;
+  const rx = Math.max(146, Math.round((stageWidth - cardWidth - 12) / 2));
+  const ry = stageWidth >= 550 ? 128 : 120;
 
   const showcaseMode = !isOrbitalMode
     ? "compact-mobile"
@@ -343,24 +396,20 @@ export function EcosystemShowcase({
         data-orbital-mode={showcaseMode}
         className="relative mx-auto w-full max-w-[460px]"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 -z-0 h-32 w-60 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--nx-accent)_22%,transparent),transparent_72%)] blur-xl"
-        />
         <div className="relative z-10 grid grid-cols-1 gap-2.5 min-[400px]:grid-cols-2">
           <div
             data-testid="ecosystem-card-nexora"
             className="min-[400px]:col-span-2"
           >
             <div className="nx-ecosystem-center-card flex flex-col items-center justify-center gap-1.5 rounded-[18px] px-4 py-3.5 text-center">
-              <div className="inline-flex size-11 items-center justify-center rounded-xl border border-nx-accent/70 bg-nx-accent/16 shadow-[0_0_26px_-6px_var(--nx-accent-glow)]">
-                <NexoraMark className="size-7" />
+              <div className="inline-flex size-10 items-center justify-center rounded-xl border border-nx-accent/45 bg-nx-accent/10">
+                <NexoraMark className="size-6.5" />
               </div>
               <div className="space-y-0.5">
-                <span className="block font-heading text-[15px] font-semibold tracking-[0.07em] text-nx-text-primary">
+                <span className="block font-heading text-[15px] font-semibold tracking-[0.06em] text-nx-text-primary">
                   NEXORA
                 </span>
-                <span className="block text-[11px] leading-snug text-nx-text-secondary">
+                <span className="block text-[11.5px] leading-snug text-nx-text-secondary">
                   One adaptive AI ecosystem.
                 </span>
               </div>
@@ -397,26 +446,27 @@ export function EcosystemShowcase({
                       ? undefined
                       : (e) => onNavigateAnchor?.(e, card.href)
                   }
-                  className="nx-ecosystem-node-card group flex h-full min-h-[84px] flex-col justify-between gap-1.5 rounded-[16px] px-3.5 py-2.5 text-left no-underline transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-nx-accent/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nx-accent"
+                  className="nx-ecosystem-node-card group flex h-full flex-col justify-between gap-2 rounded-[16px] p-3 text-left no-underline transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-nx-accent/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nx-accent"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex size-7.5 shrink-0 items-center justify-center rounded-lg border border-nx-accent/40 bg-nx-accent/12 text-nx-accent">
-                      <AnimatedIcon name={card.icon} size={15} animated={false} />
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex size-6.5 shrink-0 items-center justify-center rounded-md border border-nx-border-strong bg-nx-surface-elevated/70 text-nx-text-secondary">
+                        <AnimatedIcon name={card.icon} size={14} animated={false} />
+                      </span>
+                      <span className="font-heading text-[13px] font-semibold leading-tight text-nx-text-primary group-hover:text-nx-accent">
+                        {card.title}
+                      </span>
+                    </div>
                     {card.badge ? (
-                      <span className="shrink-0 whitespace-nowrap rounded-full border border-nx-accent/55 bg-nx-accent-subtle px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-nx-accent">
+                      <span className="shrink-0 whitespace-nowrap rounded-full border border-nx-accent/50 bg-nx-accent-subtle px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-nx-accent">
                         {card.badge}
                       </span>
                     ) : null}
                   </div>
-                  <div className="space-y-0.5">
-                    <span className="block font-heading text-[13px] font-semibold leading-tight text-nx-text-primary group-hover:text-nx-accent">
-                      {card.title}
-                    </span>
-                    <span className="block line-clamp-2 text-[11px] leading-[1.3] text-nx-text-secondary">
-                      {card.description}
-                    </span>
-                  </div>
+                  <p className="text-[11px] leading-[1.32] text-nx-text-secondary">
+                    {card.description}
+                  </p>
+                  <ModuleMiniPreview id={card.id} />
                 </Link>
               </motion.div>
             );
@@ -433,70 +483,36 @@ export function EcosystemShowcase({
       data-orbital-mode={showcaseMode}
       className="pointer-events-none relative mx-auto w-full max-w-[608px] select-none"
       style={{
-        height: `${ry * 2 + 128}px`,
+        height: `${ry * 2 + 146}px`,
         perspective: "1200px",
         transformStyle: "preserve-3d",
       }}
     >
-      {/* Ambient floor luminescence under central NEXORA (static foreground layer, zero background animation) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-36 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--nx-accent)_28%,transparent),transparent_72%)] blur-xl"
-      />
-
-      {/* Orbital path geometry guides matching elliptical 3D ring */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 608 320"
-        fill="none"
-        className="pointer-events-none absolute inset-0 h-full w-full"
-      >
-        <ellipse
-          cx="304"
-          cy="160"
-          rx="252"
-          ry="116"
-          stroke="currentColor"
-          strokeWidth="1.15"
-          className="text-nx-accent/28"
-        />
-        <ellipse
-          cx="304"
-          cy="160"
-          rx="182"
-          ry="84"
-          stroke="currentColor"
-          strokeWidth="0.9"
-          strokeDasharray="4 6"
-          className="text-nx-accent/20"
-        />
-      </svg>
-
-      {/* Central NEXORA Anchor — Dead Center, Visually Stable, Prominent, Never Obscured */}
+      {/* Central NEXORA Anchor — Architectural Centerpiece, Visually Stable */}
       <div
         data-testid="ecosystem-card-nexora"
-        className="pointer-events-auto absolute left-1/2 top-1/2 w-[178px]"
+        className="pointer-events-auto absolute left-1/2 top-1/2 w-[172px]"
         style={{
           zIndex: 25,
           transform: "translate3d(-50%, -50%, 60px)",
         }}
       >
-        <div className="nx-ecosystem-center-card flex flex-col items-center justify-center gap-1.5 rounded-[20px] px-4 py-4 text-center">
-          <div className="inline-flex size-12 items-center justify-center rounded-xl border border-nx-accent/75 bg-nx-accent/18 shadow-[0_0_28px_-6px_var(--nx-accent-glow)]">
-            <NexoraMark className="size-7.5" />
+        <div className="nx-ecosystem-center-card flex flex-col items-center justify-center gap-1.5 rounded-[18px] px-3.5 py-3 text-center">
+          <div className="inline-flex size-11 items-center justify-center rounded-xl border border-nx-accent/45 bg-nx-accent/10">
+            <NexoraMark className="size-6.5" />
           </div>
           <div className="space-y-0.5">
-            <span className="block font-heading text-[15px] font-semibold tracking-[0.08em] text-nx-text-primary">
+            <span className="block font-heading text-[15px] font-semibold tracking-[0.06em] text-nx-text-primary">
               NEXORA
             </span>
-            <span className="block text-[11px] leading-snug text-nx-text-secondary">
+            <span className="block text-[11.5px] leading-snug text-nx-text-secondary">
               One adaptive AI ecosystem.
             </span>
           </div>
         </div>
       </div>
 
-      {/* Four Independent 3D Orbiting Feature Cards */}
+      {/* Four Independent 3D Product Modules */}
       {ECOSYSTEM_CARDS.map((card) => (
         <OrbitalSatelliteCard
           key={card.id}
