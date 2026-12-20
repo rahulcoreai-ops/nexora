@@ -74,7 +74,7 @@ const subscribeNarrow = (cb: () => void) => {
 const getNarrowSnapshot = (): boolean =>
   typeof window !== "undefined" ? window.innerWidth < 768 : false;
 
-const emptyHandoffSubscribe = () => () => {};
+const emptyHandoffSubscribe = () => () => { };
 let cachedWorkspaceHandoffKey: string | null | undefined;
 let cachedWorkspaceHandoffValue: LibraryHandoffPayload | null = null;
 

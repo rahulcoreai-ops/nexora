@@ -153,19 +153,17 @@ export function AdaptiveIntelligenceSection() {
                       setInspectorStatus(`Inspecting ${scope.title} (${scope.scopeLabel}).`);
                     }}
                     aria-pressed={selected}
-                    className={`flex min-h-[56px] cursor-pointer items-start justify-between gap-3 rounded-xl border p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nx-accent ${
-                      selected
-                        ? "border-nx-accent bg-nx-surface-elevated"
-                        : "border-nx-border bg-nx-surface hover:border-nx-border-strong"
-                    }`}
+                    className={`flex min-h-[56px] cursor-pointer items-start justify-between gap-3 rounded-xl border p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nx-accent ${selected
+                      ? "border-nx-accent bg-nx-surface-elevated"
+                      : "border-nx-border bg-nx-surface hover:border-nx-border-strong"
+                      }`}
                   >
                     <span className="flex min-w-0 items-start gap-3">
                       <span
-                        className={`mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg border ${
-                          selected
-                            ? "border-nx-accent/40 bg-nx-accent-subtle text-nx-accent"
-                            : "border-nx-border bg-nx-bg-secondary text-nx-text-secondary"
-                        }`}
+                        className={`mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg border ${selected
+                          ? "border-nx-accent/40 bg-nx-accent-subtle text-nx-accent"
+                          : "border-nx-border bg-nx-bg-secondary text-nx-text-secondary"
+                          }`}
                       >
                         <AnimatedIcon name={scope.icon} size={16} />
                       </span>
@@ -179,11 +177,10 @@ export function AdaptiveIntelligenceSection() {
                       </span>
                     </span>
                     <span
-                      className={`mt-1 shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] ${
-                        enabled
-                          ? "bg-nx-accent/15 text-nx-accent"
-                          : "bg-nx-bg-secondary text-nx-text-muted"
-                      }`}
+                      className={`mt-1 shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] ${enabled
+                        ? "bg-nx-accent/15 text-nx-accent"
+                        : "bg-nx-bg-secondary text-nx-text-muted"
+                        }`}
                     >
                       {enabled ? "On" : "Paused"}
                     </span>
@@ -244,11 +241,10 @@ export function AdaptiveIntelligenceSection() {
                 </span>
               </div>
               <p
-                className={`font-mono text-xs leading-relaxed sm:text-sm ${
-                  isSampleRevoked
-                    ? "text-nx-text-muted line-through"
-                    : "text-nx-text-primary"
-                }`}
+                className={`font-mono text-xs leading-relaxed sm:text-sm ${isSampleRevoked
+                  ? "text-nx-text-muted line-through"
+                  : "text-nx-text-primary"
+                  }`}
               >
                 {isSampleRevoked
                   ? "Sample revoked — excluded from prompt context assembly."
