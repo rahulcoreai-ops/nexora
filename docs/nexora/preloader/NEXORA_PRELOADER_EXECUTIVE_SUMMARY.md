@@ -1,0 +1,8 @@
+# NEXORA Preloader Executive Summary
+
+Phase 11 replaced the fragile Phase 10 preloader wiring with a deterministic, session-safe loading architecture and an Obsidian-aligned overlay:
+
+- **Single-Source-of-Truth Session Control**: `PreloaderSessionController` (`src/components/river/preloader-controller.ts`) enforces monotonic progress (`computeMonotonicProgress`), rejects stale callbacks (`isSessionActive`, `bindCallback`), handles StrictMode `dispose()`, gates reveal on `GLOBE_ACTIVE` (or active river) + `>= 2` visible frames + DOM + fonts (`isPreloaderReadyToReveal`), and arms a `4500ms` defensive timeout (`armDefensiveTimeout`).
+- **Modern UI Without Canvas/Blur Overhead**: `NexoraPreloader` (`src/components/river/nexora-preloader.tsx`) renders an Obsidian `#0B0D0C` overlay (`z-[90]`) with a deterministic SVG/CSS particle-sphere motif, Liquid Glass status panel, 4 stage indicators (`Core Systems`, `AI Engine`, `Workspace`, `Finalizing`), `<noscript>` fallback, and `prefers-reduced-motion` support.
+- **Accessibility & Lifecycle Integrity**: `PreloaderOverlayContext` (`src/components/river/river-provider.tsx`) marks `[data-nexora-app-shell]` and `[data-nexora-chatbot-shell]` `inert` during preload (`src/components/providers/nexora-providers.tsx`), and `RiverRenderer` (`src/components/river/river-renderer.tsx`) waits for the `380ms` fade-out before calling `markIntroCompleted()`.
+- **Verification**: `npm run typecheck` (0 errors), `npm run lint` (0 errors), `npm test` (`8/8` files, `67/67` tests), `npm run build` (`6` static routes), `npm run test:e2e -- --workers=1` (`27/27` tests), and `9/9` headed Chromium scenarios passed.

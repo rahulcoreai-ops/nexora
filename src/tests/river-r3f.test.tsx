@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -23,6 +23,7 @@ import {
   stepWakeTrail,
 } from "@/components/river/r3f/river-wake-3d";
 import { isWebGLAvailable } from "@/components/river/r3f/river-canvas-3d";
+import { useRiverMotionController } from "@/components/river/river-motion-controller";
 import { RiverProvider } from "@/components/river/river-provider";
 import { RiverRenderer } from "@/components/river/river-renderer";
 import {
@@ -276,5 +277,57 @@ describe("River of Intelligence — Production R3F 3D Architecture", () => {
     }).not.toThrow();
     expect(repaired.uHasActiveWake.value).toBe(1);
     tex.dispose();
+  });
+
+  it("Phase 14: uses live clip-space NDC pointer wake and low-latency pointer tracking with clean leave decay", () => {
+    expect(RIVER_VERTEX_SHADER).toContain("vec2 ndcGlobe = clipGlobe.xy / max(0.001, clipGlobe.w);");
+    expect(RIVER_VERTEX_SHADER).toContain("ndcGlobe.x - uPointerNdc.x");
+
+    const { result } = renderHook(() => useRiverMotionController());
+    const snap = result.current.stateRef.current;
+    snap.pointerFine = true;
+    snap.viewWidth = 1440;
+    snap.viewHeight = 900;
+
+    act(() => {
+      window.dispatchEvent(
+        new PointerEvent("pointermove", {
+          clientX: 540,
+          clientY: 225,
+          pointerType: "mouse",
+        }),
+      );
+      result.current.stepFrame(16, 0.016);
+    });
+
+    expect(snap.pointerActive).toBe(true);
+    expect(snap.pointerNdcX).toBeCloseTo((540 / 1440) * 2 - 1, 3);
+    expect(snap.pointerNdcY).toBeCloseTo(-((225 / 900) * 2 - 1), 3);
+    expect(snap.pointerWake).toBeGreaterThan(0.05);
+
+    // Move 100px right and verify fast convergence within 4 frames (64ms)
+    act(() => {
+      window.dispatchEvent(
+        new PointerEvent("pointermove", {
+          clientX: 640,
+          clientY: 225,
+          pointerType: "mouse",
+        }),
+      );
+      for (let i = 0; i < 4; i += 1) {
+        result.current.stepFrame(32 + i * 16, 0.016);
+      }
+    });
+    expect(Math.abs(snap.pointerX - 640)).toBeLessThan(10);
+
+    // Leave decays pointerWake smoothly to 0
+    act(() => {
+      window.dispatchEvent(new Event("pointerleave"));
+      for (let i = 0; i < 90; i += 1) {
+        result.current.stepFrame(120 + i * 32, 0.032);
+      }
+    });
+    expect(snap.pointerActive).toBe(false);
+    expect(snap.pointerWake).toBe(0);
   });
 });

@@ -94,6 +94,7 @@ export default function RiverCanvas3D({
 
   const invalidateRef = useRef<(() => void) | null>(null);
   const hostRef = useRef<HTMLDivElement>(null);
+  const canvasElRef = useRef<HTMLCanvasElement | null>(null);
   const cleanupContextRef = useRef<(() => void) | null>(null);
   const onFallbackRef = useRef(onFallbackRequired);
   const onCanvasMountRef = useRef(onCanvasMountChange);
@@ -150,8 +151,33 @@ export default function RiverCanvas3D({
     markFallbackRef.current = markFallback;
   }, [markFallback, onCanvasMountChange, onFallbackRequired]);
 
+  const attachContextListeners = useCallback(
+    (canvasEl: HTMLCanvasElement) => {
+      cleanupContextRef.current?.();
+      const handleContextLost = (event: Event) => {
+        event.preventDefault();
+        markFallbackRef.current("webgl-context-lost");
+        onFallbackRef.current?.("webgl-context-lost");
+      };
+      const handleContextRestored = () => {
+        markWebglReady(true);
+        invalidateRef.current?.();
+      };
+      canvasEl.addEventListener("webglcontextlost", handleContextLost);
+      canvasEl.addEventListener("webglcontextrestored", handleContextRestored);
+      cleanupContextRef.current = () => {
+        canvasEl.removeEventListener("webglcontextlost", handleContextLost);
+        canvasEl.removeEventListener("webglcontextrestored", handleContextRestored);
+      };
+    },
+    [markWebglReady],
+  );
+
   useEffect(() => {
     onCanvasMountRef.current?.(true);
+    if (canvasElRef.current) {
+      attachContextListeners(canvasElRef.current);
+    }
     if (!isWebGLAvailable()) {
       markFallbackRef.current("webgl-unavailable");
       onFallbackRef.current?.("webgl-unavailable");
@@ -161,7 +187,7 @@ export default function RiverCanvas3D({
       cleanupContextRef.current?.();
       cleanupContextRef.current = null;
     };
-  }, []);
+  }, [attachContextListeners]);
 
   const handleRegisterInvalidate = useCallback((fn: () => void) => {
     invalidateRef.current = fn;
@@ -211,23 +237,8 @@ export default function RiverCanvas3D({
           onCreated={({ gl }) => {
             gl.setClearColor(0x000000, 0);
             markWebglReady(true);
-            const canvasEl = gl.domElement;
-            const handleContextLost = (event: Event) => {
-              event.preventDefault();
-              markFallbackRef.current("webgl-context-lost");
-              onFallbackRef.current?.("webgl-context-lost");
-            };
-            const handleContextRestored = () => {
-              markWebglReady(true);
-              invalidateRef.current?.();
-            };
-            canvasEl.addEventListener("webglcontextlost", handleContextLost);
-            canvasEl.addEventListener("webglcontextrestored", handleContextRestored);
-            cleanupContextRef.current?.();
-            cleanupContextRef.current = () => {
-              canvasEl.removeEventListener("webglcontextlost", handleContextLost);
-              canvasEl.removeEventListener("webglcontextrestored", handleContextRestored);
-            };
+            canvasElRef.current = gl.domElement;
+            attachContextListeners(gl.domElement);
           }}
         >
           <RiverScene3D

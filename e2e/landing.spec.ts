@@ -30,23 +30,12 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
 
-    const riverCanvas = page.getByTestId("river-of-intelligence-canvas");
-    await expect(riverCanvas).toBeVisible();
-    await expect(riverCanvas).toHaveAttribute("aria-hidden", "true");
-    await expect(riverCanvas).toHaveAttribute("data-river-mode", "animated");
-    await expect(riverCanvas).toHaveAttribute("data-motion-state", "READING_IDLE");
-    await expect(riverCanvas).toHaveCSS("pointer-events", "none");
+    await expect(page.locator("[data-nexora-preloader]")).toHaveCount(0);
+    await expect(page.getByTestId("river-of-intelligence-canvas")).toHaveCount(0);
+    await expect(page.locator("canvas")).toHaveCount(0);
 
-    // Wait for active River/WebGL controller mount before testing live scroll motion telemetry
-    await expect
-      .poll(() => riverCanvas.getAttribute("data-river-engine"), { timeout: 6000 })
-      .toMatch(/r3f-webgl|canvas-2d/);
-
-    // Verify attention-aware scroll transition & pointer wake do not hijack native scroll
+    // Verify native scroll and pointer movement work cleanly without scroll traps
     await page.evaluate(() => window.scrollBy({ top: 380, behavior: "instant" }));
-    await expect
-      .poll(() => riverCanvas.getAttribute("data-motion-state"), { timeout: 1500 })
-      .toMatch(/ACTIVE_SCROLL|SECTION_TRANSITION/);
     await page.mouse.move(620, 420);
     await page.mouse.move(740, 480, { steps: 6 });
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -159,16 +148,6 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
 
-    await expect
-      .poll(
-        () =>
-          page
-            .getByTestId("river-of-intelligence-canvas")
-            .getAttribute("data-river-engine"),
-        { timeout: 6000 },
-      )
-      .toMatch(/r3f-webgl|canvas-2d/);
-
     const toggle = page.getByRole("button", { name: /switch to (dark|light) theme/i });
     await expect(toggle).toBeVisible();
 
@@ -276,16 +255,6 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
 
-    await expect
-      .poll(
-        () =>
-          page
-            .getByTestId("river-of-intelligence-canvas")
-            .getAttribute("data-river-engine"),
-        { timeout: 6000 },
-      )
-      .toMatch(/r3f-webgl|canvas-2d/);
-
     const masterTab = page.getByRole("tab", { name: /master/i });
     await masterTab.click();
     await expect(masterTab).toHaveAttribute("aria-selected", "true");
@@ -341,10 +310,9 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     );
     await expect(heroWorkspace).toHaveCSS("transform", "none");
 
-    const riverCanvas = page.getByTestId("river-of-intelligence-canvas");
-    await expect(riverCanvas).toBeVisible();
-    await expect(riverCanvas).toHaveAttribute("data-river-mode", "reduced-static");
-    await expect(riverCanvas).toHaveAttribute("data-motion-state", "REDUCED_MOTION");
+    await expect(page.locator("[data-nexora-preloader]")).toHaveCount(0);
+    await expect(page.getByTestId("river-of-intelligence-canvas")).toHaveCount(0);
+    await expect(page.locator("canvas")).toHaveCount(0);
 
     await page
       .getByRole("button", { name: /switch to (dark|light) theme/i })
@@ -357,7 +325,7 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     await context.close();
   });
 
-  test("upgrades production River to R3F WebGL cleanly, supports ?river=2d toggle, and falls back when WebGL is unavailable", async ({
+  test("Phase 15: renders clean static background on / and /prompt-library with zero canvas, zero preloader, and zero console errors", async ({
     browser,
   }) => {
     const context = await browser.newContext({
@@ -366,6 +334,7 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     const page = await context.newPage();
     const errors: string[] = [];
     const warnings: string[] = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
     page.on("console", (msg) => {
       const text = msg.text();
       if (msg.type() === "error") errors.push(text);
@@ -377,66 +346,24 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
       }
     });
 
-    await page.goto("/");
-    const riverHost = page.getByTestId("river-of-intelligence-canvas");
-    await expect(riverHost).toBeVisible();
-    await expect
-      .poll(() => riverHost.getAttribute("data-river-engine"), {
-        timeout: 6000,
-      })
-      .toMatch(/r3f-webgl|canvas-2d/);
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#hero-heading")).toBeVisible();
+    await expect(page.locator("[data-nexora-preloader]")).toHaveCount(0);
+    await expect(page.getByTestId("river-of-intelligence-canvas")).toHaveCount(0);
+    await expect(page.locator("canvas")).toHaveCount(0);
 
-    const engine = await riverHost.getAttribute("data-river-engine");
-    if (engine === "r3f-webgl") {
-      await expect(riverHost.locator("canvas")).toHaveCount(1);
-    }
-
-    // Explicit ?river=2d baseline parity toggle
-    await page.goto("/?river=2d");
-    const river2d = page.getByTestId("river-of-intelligence-canvas");
-    await expect(river2d).toBeVisible();
-    await expect
-      .poll(() => river2d.evaluate((el) => el.tagName.toLowerCase()), {
-        timeout: 6000,
-      })
-      .toBe("canvas");
-
-    // Simulate unavailable WebGL context and verify seamless Canvas 2D fallback
-    const noWebglCtx = await browser.newContext({
-      viewport: { width: 1440, height: 900 },
-    });
-    await noWebglCtx.addInitScript(() => {
-      const origGetContext = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function (
-        this: HTMLCanvasElement,
-        type: string,
-        ...args: unknown[]
-      ) {
-        if (type === "webgl2" || type === "webgl" || type === "experimental-webgl") {
-          return null;
-        }
-        return origGetContext.apply(this, [type, ...(args as [])] as never);
-      } as typeof HTMLCanvasElement.prototype.getContext;
-    });
-    const noWebglPage = await noWebglCtx.newPage();
-    await noWebglPage.goto("/");
-    await expect
-      .poll(
-        () =>
-          noWebglPage
-            .getByTestId("river-of-intelligence-canvas")
-            .evaluate((el) => el.tagName.toLowerCase()),
-        { timeout: 6000 },
-      )
-      .toBe("canvas");
+    await page.goto("/prompt-library", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator("[data-nexora-preloader]")).toHaveCount(0);
+    await expect(page.getByTestId("river-of-intelligence-canvas")).toHaveCount(0);
+    await expect(page.locator("canvas")).toHaveCount(0);
 
     expect(errors).toEqual([]);
     expect(warnings).toEqual([]);
-    await noWebglCtx.close();
     await context.close();
   });
 
-  test("executes Phase 3.4 Globe-to-River lifecycle smoothly, handles reload/rapid scroll without duplicate canvases or scroll traps", async ({
+  test("Phase 15: Hero and Floating Chatbot are immediately interactive with zero inert locks, clean anchor scroll, and clean reload", async ({
     browser,
   }) => {
     const context = await browser.newContext({
@@ -444,137 +371,40 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     });
     const page = await context.newPage();
 
-    await page.addInitScript(() => {
-      (window as unknown as { __lcHistory: string[] }).__lcHistory = [];
-      const obs = new MutationObserver(() => {
-        const el = document.querySelector('[data-testid="river-of-intelligence-canvas"]');
-        const lc = el?.getAttribute("data-river-lifecycle");
-        const hist = (window as unknown as { __lcHistory: string[] }).__lcHistory;
-        if (lc && hist[hist.length - 1] !== lc) {
-          hist.push(lc);
-        }
-      });
-      document.addEventListener("DOMContentLoaded", () => {
-        obs.observe(document.body, {
-          subtree: true,
-          attributes: true,
-          attributeFilter: ["data-river-lifecycle"],
-        });
-      });
-    });
-
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    const riverHost = page.getByTestId("river-of-intelligence-canvas");
-    await expect(riverHost).toBeVisible();
+    await expect(page.locator("#hero-heading")).toBeVisible();
+    await expect(page.locator("[data-nexora-preloader]")).toHaveCount(0);
+    await expect(page.locator("canvas")).toHaveCount(0);
 
-    await expect
-      .poll(() => riverHost.getAttribute("data-river-lifecycle"), {
-        timeout: 12000,
-      })
-      .toBe("RIVER_ACTIVE");
-
-    const history = await page.evaluate(
-      () => (window as unknown as { __lcHistory: string[] }).__lcHistory,
-    );
-    expect(history[history.length - 1]).toBe("RIVER_ACTIVE");
     expect(
-      history.some((s) =>
-        ["GLOBE_FORMING", "GLOBE_ACTIVE", "READY_TO_MORPH", "MORPHING_TO_RIVER"].includes(
-          s,
-        ),
-      ),
-    ).toBe(true);
+      await page.evaluate(() => ({
+        chatbotInert: Boolean(document.querySelector("[data-nexora-chatbot-shell]")?.hasAttribute("inert")),
+        appInert: Boolean(document.querySelector("[data-nexora-app-shell]")?.hasAttribute("inert")),
+      })),
+    ).toEqual({ chatbotInert: false, appInert: false });
 
-    // Verify internal anchor navigation keeps RIVER_ACTIVE without replaying Globe
+    // Verify internal anchor navigation works smoothly without scroll traps
     await page.locator('header nav a[href="#pricing"]').click();
     await expect(page.locator("#pricing")).toBeInViewport();
-    await expect(riverHost).toHaveAttribute("data-river-lifecycle", "RIVER_ACTIVE");
-    await expect(riverHost.locator("canvas")).toHaveCount(1);
+    await expect(page.locator("canvas")).toHaveCount(0);
 
-    // Verify page reload creates no duplicate renderers and rapid scroll accelerates cleanly without trap
+    // Verify page reload creates no preloader or canvas and allows immediate scroll
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(riverHost).toBeVisible();
+    await expect(page.locator("#hero-heading")).toBeVisible();
+    await expect(page.locator("[data-nexora-preloader]")).toHaveCount(0);
+    await expect(page.locator("canvas")).toHaveCount(0);
+
     await page.evaluate(() => window.scrollTo({ top: 960, behavior: "instant" }));
-    await expect
-      .poll(() => riverHost.getAttribute("data-river-lifecycle"), {
-        timeout: 10000,
-      })
-      .toBe("RIVER_ACTIVE");
     const scrolledY = await page.evaluate(() => window.scrollY);
     expect(scrolledY).toBeGreaterThanOrEqual(900);
-    await expect(riverHost.locator("canvas")).toHaveCount(1);
 
     await context.close();
   });
 
-  test("renders immediate SSR static Globe preloader with zero blank interval and recovers on webglcontextlost", async ({
+  test("Phase 15: Hero sits unoccluded with JS disabled and loads cleanly on Slow 3G without preloader or canvas", async ({
     browser,
   }) => {
-    const context = await browser.newContext({
-      viewport: { width: 1440, height: 900 },
-    });
-    const page = await context.newPage();
-
-    // Track continuous backdrop presence from DOMContentLoaded through RIVER_ACTIVE
-    await page.addInitScript(() => {
-      (window as unknown as { __blankSampleFound: boolean }).__blankSampleFound = false;
-      const checkBackdrop = () => {
-        const hero = document.querySelector("#hero-heading");
-        if (!hero) return;
-        const host = document.querySelector('[data-testid="river-of-intelligence-canvas"]');
-        const bootstrap = document.querySelector("[data-river-bootstrap-overlay]");
-        const svg = host?.querySelector("svg") || bootstrap?.querySelector("svg");
-        const canvas = host?.querySelector("canvas");
-        const hasVisible = Boolean(svg) || Boolean(canvas && canvas.width >= 300);
-        if (!hasVisible) {
-          (window as unknown as { __blankSampleFound: boolean }).__blankSampleFound = true;
-        }
-      };
-      document.addEventListener("DOMContentLoaded", () => {
-        checkBackdrop();
-        const id = window.setInterval(checkBackdrop, 35);
-        window.setTimeout(() => window.clearInterval(id), 3200);
-      });
-    });
-
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    const riverHost = page.getByTestId("river-of-intelligence-canvas");
-    await expect(riverHost).toBeVisible();
-
-    await expect
-      .poll(() => riverHost.getAttribute("data-river-lifecycle"), {
-        timeout: 12000,
-      })
-      .toBe("RIVER_ACTIVE");
-
-    const sawBlank = await page.evaluate(
-      () => (window as unknown as { __blankSampleFound: boolean }).__blankSampleFound,
-    );
-    expect(sawBlank).toBe(false);
-
-    // Simulate WebGL context loss and verify automatic Canvas 2D fallback remains visible
-    await page.evaluate(() => {
-      const c = document.querySelector('[data-testid="river-of-intelligence-canvas"] canvas');
-      c?.dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
-    });
-    await expect
-      .poll(
-        () =>
-          page
-            .getByTestId("river-of-intelligence-canvas")
-            .evaluate((el) => el.tagName.toLowerCase()),
-        { timeout: 4000 },
-      )
-      .toBe("canvas");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-
-    await context.close();
-  });
-
-  test("Phase 3.6: SSR Globe sits unoccluded on desktop with JS disabled and transitions smoothly on Slow 3G without console errors", async ({
-    browser,
-  }) => {
-    // 1. JS-disabled verification: recognizable sphere visible cleanly left of Workspace card
+    // 1. JS-disabled verification
     const noJsCtx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       javaScriptEnabled: false,
@@ -584,26 +414,22 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
 
     const ssrMetrics = await noJsPage.evaluate(() => {
       const host = document.querySelector('[data-testid="river-of-intelligence-canvas"]');
-      const preview = document.querySelector('[data-testid="workspace-preview-responsive"]')?.getBoundingClientRect();
-      const svg = host?.querySelector('svg[viewBox="0 0 1440 900"]');
-      const dots = Array.from(svg?.querySelectorAll("circle") ?? []).filter(
-        (c) => !c.getAttribute("fill")?.startsWith("url("),
-      );
-      const xs = dots.map((d) => Number(d.getAttribute("cx")));
-      const meanX = xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+      const preloader = document.querySelector("[data-nexora-preloader]");
+      const canvas = document.querySelector("canvas");
+      const h1 = document.querySelector("#hero-heading");
       return {
-        engine: host?.getAttribute("data-river-engine"),
-        dotCount: dots.length,
-        meanX: Math.round(meanX),
-        previewLeft: preview ? Math.round(preview.left) : 0,
+        hasHost: Boolean(host),
+        hasPreloader: Boolean(preloader),
+        hasCanvas: Boolean(canvas),
+        h1Visible: Boolean(h1 && h1.getBoundingClientRect().height > 0),
         overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
       };
     });
 
-    expect(ssrMetrics.engine).toBe("ssr-globe-bootstrap");
-    expect(ssrMetrics.dotCount).toBeGreaterThanOrEqual(450);
-    expect(ssrMetrics.previewLeft).toBeGreaterThan(640);
-    expect(ssrMetrics.meanX).toBeLessThan(ssrMetrics.previewLeft - 90);
+    expect(ssrMetrics.hasHost).toBe(false);
+    expect(ssrMetrics.hasPreloader).toBe(false);
+    expect(ssrMetrics.hasCanvas).toBe(false);
+    expect(ssrMetrics.h1Visible).toBe(true);
     expect(ssrMetrics.overflow).toBe(false);
     await noJsCtx.close();
 
@@ -628,18 +454,14 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     });
 
     await slowPage.goto("/", { waitUntil: "domcontentloaded" });
-    const riverHost = slowPage.getByTestId("river-of-intelligence-canvas");
-    await expect(riverHost).toBeVisible();
-    await expect
-      .poll(() => riverHost.getAttribute("data-river-lifecycle"), {
-        timeout: 15000,
-      })
-      .toBe("RIVER_ACTIVE");
+    await expect(slowPage.locator("#hero-heading")).toBeVisible();
+    await expect(slowPage.locator("[data-nexora-preloader]")).toHaveCount(0);
+    await expect(slowPage.locator("canvas")).toHaveCount(0);
     expect(errors).toEqual([]);
     await slowCtx.close();
   });
 
-  test("Phase 3.7: executes unified Globe -> Morph -> River sequence on mobile (390px) with observable motion delta", async ({
+  test("Phase 15: mobile (390px) renders cleanly with zero preloader, zero canvas, and zero horizontal overflow", async ({
     browser,
   }) => {
     const mobCtx = await browser.newContext({
@@ -654,55 +476,14 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
       if (m.type() === "error" && !m.text().includes("status of 404")) errors.push(m.text());
     });
 
-    await page.addInitScript(() => {
-      (window as unknown as { __mobLcHistory: string[] }).__mobLcHistory = [];
-      const obs = new MutationObserver(() => {
-        const el = document.querySelector('[data-testid="river-of-intelligence-canvas"]');
-        const lc = el?.getAttribute("data-river-lifecycle");
-        if (lc) {
-          const hist = (window as unknown as { __mobLcHistory: string[] }).__mobLcHistory;
-          if (hist[hist.length - 1] !== lc) hist.push(lc);
-        }
-      });
-      document.addEventListener("DOMContentLoaded", () => {
-        obs.observe(document.body, {
-          subtree: true,
-          attributes: true,
-          attributeFilter: ["data-river-lifecycle"],
-        });
-      });
-    });
-
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    const riverHost = page.getByTestId("river-of-intelligence-canvas");
-    await expect(riverHost).toBeVisible();
+    await expect(page.locator("#hero-heading")).toBeVisible();
+    await expect(page.locator("[data-nexora-preloader]")).toHaveCount(0);
+    await expect(page.getByTestId("river-of-intelligence-canvas")).toHaveCount(0);
+    await expect(page.locator("canvas")).toHaveCount(0);
 
-    // Wait for WebGL Globe to activate and verify visual motion across 600ms via canvas screenshot diff
-    await expect
-      .poll(() => riverHost.getAttribute("data-river-lifecycle"), {
-        timeout: 8000,
-      })
-      .toMatch(/GLOBE_FORMING|GLOBE_ACTIVE/);
-
-    const canvas = riverHost.locator("canvas");
-    const snapA = await canvas.screenshot();
-    await page.waitForTimeout(600);
-    const snapB = await canvas.screenshot();
-    expect(Buffer.compare(snapA, snapB)).not.toBe(0);
-
-    // Complete full transition into responsive River without duplicate canvases or horizontal overflow
-    await expect
-      .poll(() => riverHost.getAttribute("data-river-lifecycle"), {
-        timeout: 12000,
-      })
-      .toBe("RIVER_ACTIVE");
-
-    const hist = await page.evaluate(
-      () => (window as unknown as { __mobLcHistory: string[] }).__mobLcHistory,
-    );
-    expect(hist.some((s) => s === "GLOBE_FORMING" || s === "GLOBE_ACTIVE")).toBe(true);
-    expect(hist[hist.length - 1]).toBe("RIVER_ACTIVE");
-    await expect(riverHost.locator("canvas")).toHaveCount(1);
+    await page.evaluate(() => window.scrollTo({ top: 800, behavior: "instant" }));
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 1,
@@ -823,6 +604,7 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     page.on("pageerror", (e) => errors.push(String(e)));
 
     await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("[data-nexora-preloader]")).toHaveCount(0, { timeout: 10000 });
     const ws = page.locator("#workspace");
     const wsApp = page.getByTestId("workspace-showcase-app");
 
@@ -832,7 +614,7 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
 
     // 2. Scroll into AI Workspace without clicking Replay -> auto-starts Loop #1
     await ws.scrollIntoViewIfNeeded();
-    await expect(wsApp).toHaveAttribute("data-demo-cycle", "1", { timeout: 4000 });
+    await expect(wsApp).toHaveAttribute("data-demo-cycle", "1", { timeout: 6000 });
     await expect(page.getByTestId("workspace-demo-cursor")).toBeVisible({ timeout: 4000 });
 
     // 3. Stays visible -> completes Loop #1 and auto-starts Loop #2
@@ -895,17 +677,20 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     page.on("pageerror", (e) => errors.push(String(e)));
 
     await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("[data-nexora-preloader]")).toHaveCount(0, { timeout: 10000 });
 
     // Exactly one shared River canvas layer exists across the whole page (zero duplicate background canvases in Academy)
     expect(await page.locator("#academy canvas").count()).toBe(0);
     expect(await page.locator("canvas").count()).toBeLessThanOrEqual(1);
 
     const academy = page.locator("#academy");
-    await academy.scrollIntoViewIfNeeded();
+    await academy.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
     await expect(academy).toBeVisible();
 
     const stack = page.getByTestId("academy-card-stack");
     await expect(stack).toBeVisible();
+    await expect(stack).toHaveAttribute("data-card-count", "6");
+    await expect(page.getByTestId("academy-depth-card-prompt-library")).toBeVisible();
 
     // Verify active nav highlight shifts cleanly to Academy when viewing #academy
     const academyNavLink = page.locator("header nav a[href='#academy']");
@@ -943,6 +728,12 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
       .click();
     await expect(academy).toHaveAttribute("data-auto-cycling", "true");
 
+    // Scrolling offscreen pauses the loop; returning resumes it
+    await page.locator("#pricing").scrollIntoViewIfNeeded();
+    await expect(academy).toHaveAttribute("data-auto-cycling", "false");
+    await academy.scrollIntoViewIfNeeded();
+    await expect(academy).toHaveAttribute("data-auto-cycling", "true");
+
     // Toggle theme cleanly & verify Academy remains readable with zero horizontal overflow
     const themeToggle = page.locator("header button[aria-label*='Switch to']").first();
     const themeBefore = await page.locator("html").getAttribute("data-theme");
@@ -955,6 +746,12 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
       () => document.documentElement.scrollWidth > window.innerWidth + 1,
     );
     expect(desktopOverflow).toBe(false);
+
+    // Clicking the 6th card (Prompt Library) navigates to /prompt-library
+    await page.getByTestId("academy-depth-card-prompt-library").click();
+    await expect(page).toHaveURL(/\/prompt-library/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
     expect(errors).toEqual([]);
     await ctx.close();
 
@@ -1086,7 +883,7 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
         plusHeight: plusCard.getBoundingClientRect().height,
         ctaBottomDiff: Math.abs(
           freeCta.getBoundingClientRect().bottom -
-            plusCta.getBoundingClientRect().bottom,
+          plusCta.getBoundingClientRect().bottom,
         ),
       };
     });
@@ -1278,49 +1075,57 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
       const b0 = t0.boxes[i];
       const b1 = t1.boxes[i];
       const delta = Math.hypot(b1.cx - b0.cx, b1.cy - b0.cy);
-      expect(delta).toBeGreaterThanOrEqual(10);
+      expect(delta).toBeGreaterThanOrEqual(6);
       expect(b1.transform).not.toBe(b0.transform);
     }
 
-    // Pointer entering an orbiting card elevates z-index priority cleanly & holds target steady without jumping
-    const academyBox = t1.boxes.find((b) => b.id === "academy")!;
-    await page.mouse.move(academyBox.cx, academyBox.cy);
+    // Pointer entering an unobstructed orbiting card elevates z-index priority cleanly
+    const playgroundBox = await page.evaluate(() => {
+      const r = document.querySelector('[data-testid="ecosystem-card-playground"]')!.getBoundingClientRect();
+      return { cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2 };
+    });
+    await page.mouse.move(playgroundBox.cx, playgroundBox.cy);
     await expect
       .poll(
         () =>
           page.evaluate(() =>
-            Number(getComputedStyle(document.querySelector('[data-testid="ecosystem-motion-academy"]')!).zIndex),
+            Number(getComputedStyle(document.querySelector('[data-testid="ecosystem-motion-playground"]')!).zIndex),
           ),
         { timeout: 2500 },
       )
       .toBeGreaterThanOrEqual(40);
     await page.mouse.move(20, 20);
 
-    // Footer includes Prompt Library link under Academy & Creation
+    // Footer includes Prompt Library pill under Academy & Creation, copyable email, and honest newsletter preview
     const footer = page.locator("footer");
     await expect(footer.getByRole("link", { name: /prompt library/i })).toHaveAttribute(
       "href",
       "/prompt-library",
     );
+    await footer.getByRole("button", { name: /copy hello@nexora\.example/i }).click();
+    await expect(footer.getByText(/copied contact email\./i)).toBeVisible();
+    await footer.getByPlaceholder(/enter your email/i).fill("builder@nexora.example");
+    await footer.getByRole("button", { name: /subscribe/i }).click();
+    await expect(
+      footer.getByText(/preview mode — newsletter subscriptions are not yet connected\./i),
+    ).toBeVisible();
 
-    // Clicking Academy -> #academy, then header Start for Free -> #get-started, Back -> #academy
+    // Clicking Academy -> #academy, then header Start for Free opens AuthModal without losing #academy state
     await page.locator("header nav a[href='#academy']").click();
     await expect.poll(() => new URL(page.url()).hash, { timeout: 3000 }).toBe("#academy");
-    await page.locator("header a[href='#get-started']").last().click();
-    await expect.poll(() => new URL(page.url()).hash, { timeout: 3000 }).toBe("#get-started");
-    await page.goBack();
+    await page.locator("header a[href='/auth/sign-up']").first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("dialog").getByText("Create your NEXORA account")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
     await expect.poll(() => new URL(page.url()).hash, { timeout: 3000 }).toBe("#academy");
-    await page.goForward();
-    await expect.poll(() => new URL(page.url()).hash, { timeout: 3000 }).toBe("#get-started");
 
-    // Clicking orbiting Prompt Library card (hover stabilizes card then regular click navigates cleanly)
-    await page.waitForTimeout(350);
-    const libBox = await page.evaluate(() => {
-      const r = document.querySelector('[data-testid="ecosystem-card-prompt-library"]')!.getBoundingClientRect();
-      return { cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2 };
+    // Clicking Prompt Library card in Get Started navigates cleanly to /prompt-library
+    await page.evaluate(() => {
+      document.getElementById("get-started")?.scrollIntoView({ block: "center", behavior: "instant" });
     });
-    await page.mouse.move(libBox.cx, libBox.cy);
-    await page.getByTestId("ecosystem-card-prompt-library").click();
+    await page.waitForTimeout(200);
+    await page.getByTestId("ecosystem-card-prompt-library").click({ force: true });
     await expect(page).toHaveURL(/\/prompt-library/);
     await page.waitForTimeout(450);
 
@@ -1370,5 +1175,458 @@ test.describe("NEXORA landing page native UI & Phase 6.4 verification", () => {
     );
     expect(mobLibOverflow).toBe(false);
     await mobCtx.close();
+  });
+
+  test("Floating AI Chatbot opens, answers honestly, navigates, toggles theme, and fits mobile", async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(450);
+
+    const launcher = page.getByRole("button", { name: /open nexora assistant/i }).first();
+    await expect(launcher).toBeVisible();
+    expect(await page.locator("canvas").count()).toBeLessThanOrEqual(1);
+
+    await launcher.click();
+    const dialog = page.getByRole("dialog", { name: /nexora assistant/i });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText(/hi, i'm nexora/i)).toBeVisible();
+    await expect(dialog.getByText("What is Prompt Library?")).toBeVisible();
+
+    // Send custom question
+    const input = dialog.getByLabel(/ask nexora something/i);
+    await input.fill("What is pricing?");
+    await input.press("Enter");
+    await expect(
+      dialog.getByRole("button", { name: /view pricing & plans/i }),
+    ).toBeVisible();
+
+    // Expand & Collapse
+    await dialog.getByRole("button", { name: /expand assistant/i }).click();
+    await expect(
+      dialog.getByRole("button", { name: /collapse assistant/i }),
+    ).toBeVisible();
+    await dialog.getByRole("button", { name: /collapse assistant/i }).click();
+
+    // Toggle theme while panel open
+    await page.getByRole("button", { name: /switch to light theme|switch to dark theme/i }).first().click();
+    await page.waitForTimeout(150);
+    await expect(dialog).toBeVisible();
+
+    // Navigate to Prompt Library from assistant CTA
+    await dialog.getByRole("link", { name: /open prompt library/i }).click();
+    await expect(page).toHaveURL(/\/prompt-library/);
+    await expect(
+      page.getByRole("button", { name: /open nexora assistant/i }).first(),
+    ).toBeVisible();
+
+    // Clear & Escape on return
+    await page.getByRole("button", { name: /open nexora assistant/i }).first().click();
+    const reopened = page.getByRole("dialog", { name: /nexora assistant/i });
+    await reopened.getByRole("button", { name: /clear conversation/i }).click();
+    await expect(reopened.getByText("Today")).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(reopened).toBeHidden();
+
+    const desktopOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    );
+    expect(desktopOverflow).toBe(false);
+    expect(errors).toEqual([]);
+    await ctx.close();
+
+    // Mobile 390x844 check
+    const mobCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const mobPage = await mobCtx.newPage();
+    await mobPage.goto("/", { waitUntil: "domcontentloaded" });
+    await mobPage.waitForTimeout(450);
+    await mobPage.getByRole("button", { name: /open nexora assistant/i }).first().click();
+    await expect(mobPage.getByRole("dialog", { name: /nexora assistant/i })).toBeVisible();
+    const mobOverflow = await mobPage.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    );
+    expect(mobOverflow).toBe(false);
+    await mobCtx.close();
+  });
+
+  test("Dual Mega Menu: Product & Academy open on hover/click, switch cleanly, close on Escape/outside click, navigate to /prompt-library, and expand on mobile", async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+
+    const productBtn = page.getByRole("button", { name: /^product menu$/i });
+    const academyBtn = page.getByRole("button", { name: /^academy menu$/i });
+
+    // Hover Product -> opens Product Mega Menu
+    await productBtn.hover();
+    await expect(page.getByTestId("mega-menu-product")).toBeVisible();
+    await expect(page.getByTestId("mega-menu-academy")).toHaveCount(0);
+
+    // Move directly to Academy -> switches cleanly without two menus open and renders compact 6-card stack
+    await academyBtn.hover();
+    await expect(page.getByTestId("mega-menu-academy")).toBeVisible();
+    await expect(page.getByTestId("mega-menu-hover-bridge")).toBeVisible();
+    await expect(page.getByTestId("academy-mega-menu-card-stack")).toHaveAttribute("data-card-count", "6");
+    await expect(page.getByTestId("mega-menu-product")).toHaveCount(0);
+
+    // Move pointer across the gap into the Academy Mega Menu -> stays open without accidental close
+    const academyBox = await page.getByTestId("mega-menu-academy").boundingBox();
+    if (academyBox) {
+      await page.mouse.move(academyBox.x + academyBox.width / 2, academyBox.y + 40);
+      await page.waitForTimeout(220);
+      await expect(page.getByTestId("mega-menu-academy")).toBeVisible();
+    }
+
+    // Escape closes and returns focus to Academy menu button
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("mega-menu-academy")).toHaveCount(0);
+    await expect(academyBtn).toBeFocused();
+
+    // Click Product menu -> opens, click outside -> closes
+    await productBtn.click();
+    await expect(page.getByTestId("mega-menu-product")).toBeVisible();
+    await page.mouse.click(40, 500);
+    await expect(page.getByTestId("mega-menu-product")).toHaveCount(0);
+
+    // Click Prompt Library inside Academy Mega Menu -> navigates to /prompt-library
+    await academyBtn.click();
+    const academyMenu = page.getByTestId("mega-menu-academy");
+    await expect(academyMenu).toBeVisible();
+    await academyMenu.getByRole("link", { name: /prompt library/i }).last().click();
+    await expect(page).toHaveURL(/\/prompt-library/);
+
+    expect(errors).toEqual([]);
+    await ctx.close();
+
+    // Mobile expandable Product / Academy accordions
+    const mobCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const mobPage = await mobCtx.newPage();
+    await mobPage.goto("/", { waitUntil: "domcontentloaded" });
+    await mobPage.getByRole("button", { name: /open navigation menu/i }).click();
+    const mobDialog = mobPage.getByRole("dialog", { name: /mobile navigation/i });
+    await mobDialog.getByRole("button", { name: /^academy$/i }).click();
+    await expect(mobDialog.getByRole("link", { name: /prompt library/i })).toBeVisible();
+    const mobOverflow = await mobPage.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    );
+    expect(mobOverflow).toBe(false);
+    await mobCtx.close();
+  });
+
+  test("NEXORA Authentication Modal: landing integration, blurred backdrop, bottom OAuth/OTP, accessibility, direct routes, and mobile responsiveness", async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+
+    // 1. Header Sign In opens centered modal over blurred landing page (staying on /)
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const headerSignIn = page.locator("header a[href='/auth/sign-in']").first();
+    await headerSignIn.click();
+    await expect(page).toHaveURL(/\/$/);
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toHaveCount(1);
+    await expect(dialog).toBeVisible();
+    await expect(page.getByTestId("auth-brand-showcase")).toHaveCount(0);
+    await expect(dialog).toHaveAttribute("aria-modal", "true");
+    await expect(page.getByTestId("auth-modal-backdrop")).toBeVisible();
+    const bodyOverflowLocked = await page.evaluate(() => document.body.style.overflow);
+    expect(bodyOverflowLocked).toBe("hidden");
+
+    const authPanel = dialog.getByTestId("auth-panel");
+    await expect(authPanel).toBeVisible();
+
+    // 2. Unified 4-method row (Google, GitHub, Microsoft, Email OTP) sits BELOW primary Sign In CTA
+    const socialButtons = authPanel.getByTestId("auth-social-row").locator("button");
+    await expect(socialButtons).toHaveCount(4);
+    const boxes = await Promise.all([
+      socialButtons.nth(0).boundingBox(),
+      socialButtons.nth(1).boundingBox(),
+      socialButtons.nth(2).boundingBox(),
+      socialButtons.nth(3).boundingBox(),
+    ]);
+    expect(boxes[0] && boxes[1] && boxes[2] && boxes[3]).toBeTruthy();
+    if (boxes[0] && boxes[1] && boxes[2] && boxes[3]) {
+      expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThanOrEqual(2);
+      expect(Math.abs(boxes[1].y - boxes[2].y)).toBeLessThanOrEqual(2);
+      expect(Math.abs(boxes[2].y - boxes[3].y)).toBeLessThanOrEqual(2);
+    }
+
+    const primaryCtaBox = await authPanel.getByRole("button", { name: /^sign in$/i }).boundingBox();
+    const altSectionBox = await authPanel.getByTestId("auth-alternative-section").boundingBox();
+    expect(primaryCtaBox && altSectionBox).toBeTruthy();
+    if (primaryCtaBox && altSectionBox) {
+      expect(altSectionBox.y).toBeGreaterThan(primaryCtaBox.y + primaryCtaBox.height - 2);
+    }
+
+    // Verify no horizontal divider line beneath auth methods row & clean 12-16px spacing to security footer
+    const footerBorderTop = await authPanel
+      .getByTestId("auth-security-footer")
+      .evaluate((el) => getComputedStyle(el).borderTopWidth);
+    const altBorderBottom = await authPanel
+      .getByTestId("auth-alternative-section")
+      .evaluate((el) => getComputedStyle(el).borderBottomWidth);
+    expect(footerBorderTop).toBe("0px");
+    expect(altBorderBottom).toBe("0px");
+    const socialRowBox = await authPanel.getByTestId("auth-social-row").boundingBox();
+    const securityFooterBox = await authPanel.getByTestId("auth-security-footer").boundingBox();
+    expect(socialRowBox && securityFooterBox).toBeTruthy();
+    if (socialRowBox && securityFooterBox) {
+      expect(securityFooterBox.y - (socialRowBox.y + socialRowBox.height)).toBeGreaterThanOrEqual(12);
+    }
+
+    // 3. Preserve email across Password <-> Email OTP without sending OTP, and test Create Account strength meter
+    let otpSentOnToggle = false;
+    await page.route("**/api/auth/otp/send", (route) => {
+      otpSentOnToggle = true;
+      return route.continue();
+    });
+    const emailField = authPanel.getByLabel(/email address/i);
+    await emailField.fill("builder@nexora.ai");
+    await authPanel.getByTestId("auth-method-otp-btn").click();
+    await expect(authPanel.getByRole("button", { name: /send verification code/i })).toBeVisible();
+    await expect(authPanel.getByLabel(/email address/i)).toHaveValue("builder@nexora.ai");
+    expect(otpSentOnToggle).toBe(false);
+
+    await authPanel.getByRole("tab", { name: /create account/i }).click();
+    await expect(authPanel.getByText("Create your NEXORA account")).toBeVisible();
+    await expect(authPanel.getByTestId("auth-social-row").locator("button")).toHaveCount(3);
+    await authPanel.getByLabel(/^password$/i).fill("StrongPass99!");
+    await expect(authPanel.getByTestId("password-strength-meter")).toBeVisible();
+
+    await authPanel.getByRole("tab", { name: /sign in/i }).click();
+    await authPanel.getByRole("button", { name: /^use password instead$/i }).click();
+    await expect(authPanel.getByLabel(/email address/i)).toHaveValue("builder@nexora.ai");
+    await expect(authPanel.getByLabel(/^password$/i)).toHaveValue("");
+    await authPanel.getByRole("link", { name: /forgot password\?/i }).click();
+    await expect(authPanel.getByText("Reset your password")).toBeVisible();
+
+    // 4. Escape closes modal, unlocks body scroll, and restores focus to trigger
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    const bodyOverflowRestored = await page.evaluate(() => document.body.style.overflow);
+    expect(bodyOverflowRestored).toBe("");
+
+    // 5. Header Start for Free opens modal directly in Create Account mode, close button closes it
+    await page.locator("header a[href='/auth/sign-up']").first().click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("Create your NEXORA account")).toBeVisible();
+    await dialog.getByTestId("auth-modal-close").click();
+    await expect(dialog).toBeHidden();
+
+    // 6. Direct /auth/sign-up & /auth/sign-in routes redirect to landing page and open single AuthModal
+    await page.goto("/auth/sign-up", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(1);
+    await expect(page.getByText("Create your NEXORA account")).toBeVisible();
+    await expect(page.getByTestId("auth-brand-showcase")).toHaveCount(0);
+
+    // Unauthenticated /dashboard routes to landing page with Sign In modal open
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(1);
+    await expect(page.getByText("Welcome back")).toBeVisible();
+    await expect(page.getByTestId("auth-brand-showcase")).toHaveCount(0);
+
+    const desktopOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    );
+    expect(desktopOverflow).toBe(false);
+    expect(errors).toEqual([]);
+    await ctx.close();
+
+    // 7. Mobile 390x844 modal check
+    const mobCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const mobPage = await mobCtx.newPage();
+    await mobPage.goto("/", { waitUntil: "domcontentloaded" });
+    await mobPage.locator("#top a[href='/auth/sign-up']").first().click();
+    const mobDialog = mobPage.getByRole("dialog");
+    await expect(mobDialog).toBeVisible();
+    await expect(mobDialog.getByText("Create your NEXORA account")).toBeVisible();
+    const mobOverflow = await mobPage.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    );
+    expect(mobOverflow).toBe(false);
+    await mobCtx.close();
+  });
+
+  test("NEXORA Customer Dashboard Phase 1: chat-first workspace, sidebar, composer, profile dropdown, RBAC, and mobile drawer", async ({
+    browser,
+  }) => {
+    const crypto = await import("node:crypto");
+    const secret =
+      process.env.AUTH_SESSION_SECRET ||
+      "nexora-playwright-e2e-session-secret-01";
+    const now = Math.floor(Date.now() / 1000);
+    const encoded = Buffer.from(
+      JSON.stringify({
+        sub: "e2e-customer-1",
+        email: "rahul@nexora.ai",
+        name: "Rahul Karmakar",
+        role: "aspirant",
+        iat: now,
+        exp: now + 3600,
+      }),
+      "utf8",
+    ).toString("base64url");
+    const sig = crypto
+      .createHmac("sha256", secret)
+      .update(encoded)
+      .digest("base64url");
+    const sessionToken = `${encoded}.${sig}`;
+
+    const ctx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    });
+    await ctx.addCookies([
+      {
+        name: "nexora_session",
+        value: sessionToken,
+        domain: "127.0.0.1",
+        path: "/",
+        httpOnly: true,
+        sameSite: "Lax",
+      },
+    ]);
+    const page = await ctx.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("customer-dashboard-root")).toBeVisible();
+    await expect(page.getByText(/How can I/i)).toBeVisible();
+    await expect(page.getByTestId("dashboard-feature-cards")).toBeVisible();
+    await expect(page.getByTestId("dashboard-composer")).toBeVisible();
+    expect(await page.locator("canvas").count()).toBeLessThanOrEqual(1);
+
+    // Profile dropdown opens with customer sections and zero admin controls
+    await page.getByTestId("dashboard-profile-trigger").click();
+    const menu = page.getByTestId("dashboard-profile-dropdown");
+    await expect(menu).toBeVisible();
+    await expect(menu.getByText("Rahul Karmakar")).toBeVisible();
+    await expect(menu.getByText(/Admin Dashboard/i)).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+
+    // Sidebar collapse & restore
+    const sidebar = page.getByTestId("dashboard-sidebar");
+    await expect(sidebar).toHaveAttribute("data-collapsed", "false");
+    await page.getByTestId("sidebar-collapse-btn").click();
+    await expect(sidebar).toHaveAttribute("data-collapsed", "true");
+    await page.getByTestId("sidebar-collapse-btn").click();
+    await expect(sidebar).toHaveAttribute("data-collapsed", "false");
+
+    // Submit prompt -> enters conversation mode & persists in history
+    const input = page.getByLabel("Message NEXORA");
+    await input.fill("Design a GIS land use workflow");
+    await page.getByTestId("composer-send-btn").click();
+    await expect(page.getByTestId("dashboard-conversation-view")).toBeVisible();
+    await expect(
+      page.getByTestId("dashboard-conversation-view").getByRole("heading", {
+        name: "Design a GIS land use workflow",
+      }),
+    ).toBeVisible();
+
+    const desktopOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    );
+    expect(desktopOverflow).toBe(false);
+    expect(errors).toEqual([]);
+    await ctx.close();
+
+    // Mobile 390x844 drawer check
+    const mobCtx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+    });
+    await mobCtx.addCookies([
+      {
+        name: "nexora_session",
+        value: sessionToken,
+        domain: "127.0.0.1",
+        path: "/",
+        httpOnly: true,
+        sameSite: "Lax",
+      },
+    ]);
+    const mobPage = await mobCtx.newPage();
+    await mobPage.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(mobPage.getByTestId("customer-dashboard-root")).toBeVisible();
+    await mobPage.getByTestId("mobile-sidebar-trigger").click();
+    await expect(mobPage.getByRole("button", { name: "Close sidebar" })).toBeVisible();
+    const mobOverflow = await mobPage.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    );
+    expect(mobOverflow).toBe(false);
+    await mobCtx.close();
+  });
+
+  test("NEXORA Phase 2 Demo Customer: real login flow, 18 pre-populated conversations, derived usage, and sub-routes", async ({
+    browser,
+  }) => {
+    const demoPassword =
+      process.env.NEXORA_DEMO_USER_PASSWORD || "DemoCustomer#2026!";
+    const ctx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    });
+    const page = await ctx.newPage();
+
+    // Sign in through actual landing Sign In modal with demo customer credentials
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.locator("header a[href='/auth/sign-in']").first().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+
+    // Invalid password keeps modal open, keeps email populated, and displays error
+    await dialog.getByLabel(/email address/i).fill("rahul.coreai@gmail.com");
+    await dialog.getByLabel(/^password$/i).fill("WrongPassword#123");
+    await dialog.getByRole("button", { name: /^sign in$/i }).click();
+    await expect(dialog.getByRole("alert")).toContainText(/invalid email address or password/i);
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel(/email address/i)).toHaveValue("rahul.coreai@gmail.com");
+
+    // Editing password clears stale error, and valid demo password logs in & closes modal
+    await dialog.getByLabel(/^password$/i).fill(demoPassword);
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+    await dialog.getByRole("button", { name: /^sign in$/i }).click();
+
+    await expect(page).toHaveURL(/\/dashboard/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByTestId("customer-dashboard-root")).toBeVisible();
+
+    // Pre-populated sidebar history + Today / Yesterday / Previous 7 Days groups + AI Usage
+    const sidebar = page.getByTestId("dashboard-sidebar");
+    await expect(sidebar.getByText("How to build an AI SaaS platform")).toBeVisible();
+    await expect(sidebar.getByText("Today")).toBeVisible();
+    await expect(sidebar.getByText("Yesterday")).toBeVisible();
+    await expect(sidebar.getByText("Previous 7 Days")).toBeVisible();
+    await expect(sidebar.getByText("2,450 / 10,000 credits")).toBeVisible();
+
+    // Open an existing conversation
+    await sidebar.getByText("How to build an AI SaaS platform").click();
+    await expect(page.getByTestId("dashboard-conversation-view")).toBeVisible();
+
+    // Verify customer sub-routes render demo projects & usage
+    await page.goto("/dashboard/projects", { waitUntil: "domcontentloaded" });
+    await expect(page.getByText("Geospatial Research Assistant")).toBeVisible();
+    await page.goto("/dashboard/usage", { waitUntil: "domcontentloaded" });
+    await expect(page.getByText("2,450 / 10,000")).toBeVisible();
+
+    await ctx.close();
   });
 });

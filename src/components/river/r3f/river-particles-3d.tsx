@@ -90,6 +90,7 @@ export function RiverParticles3D({
   const lutUploadedRef = useRef(false);
   const visibleFramesRef = useRef(0);
   const firstVisibleReportedRef = useRef(false);
+  const hadActiveWakeRef = useRef(false);
 
   // Allocate & dispose GPU BufferGeometry exclusively inside useEffect (React 19 StrictMode safe)
   useEffect(() => {
@@ -200,8 +201,10 @@ export function RiverParticles3D({
     }
 
     if (!snap.prefersReducedMotion && !snap.isHidden && !snap.isBelowFooter) {
-      const ambientFlow =
-        0.024 * (0.45 + 1.15 * snap.flowSpeedFactor) + 0.038 * snap.scrollFlowBias;
+      const ambientFlow = Math.max(
+        0.008,
+        0.024 * (0.45 + 1.15 * snap.flowSpeedFactor) + 0.022 * snap.scrollFlowBias,
+      );
       flowOffsetRef.current = (flowOffsetRef.current + ambientFlow * safeDt) % 1;
       ambientTimeRef.current += safeDt * (0.72 + 0.65 * snap.flowSpeedFactor);
     }
@@ -256,17 +259,23 @@ export function RiverParticles3D({
     (u.uGlobeCenter.value as THREE.Vector2).set(gp.centerWorldX, gp.centerWorldY);
     u.uGlobeRadius.value = gp.radiusWorld;
     u.uGlobeAlphaScale.value = gp.globeAlphaScale;
-    (u.uPointerNdc.value as THREE.Vector2).set(
-      snap.pointerActive ? snap.pointerNdcX : 0,
-      snap.pointerActive ? snap.pointerNdcY : 0,
-    );
-    u.uPointerWake.value = snap.pointerWake;
+    const wakeVal = snap.prefersReducedMotion ? 0 : snap.pointerWake;
+    if (wakeVal > 0 || u.uPointerWake.value !== 0) {
+      (u.uPointerNdc.value as THREE.Vector2).set(
+        snap.pointerNdcX,
+        snap.pointerNdcY,
+      );
+      u.uPointerWake.value = wakeVal;
+    }
     u.uHasActiveWake.value = hasActiveWake;
 
-    // Re-point uniform arrays cleanly (zero new Vector4 allocations)
-    for (let k = 0; k < WAKE_TRAIL_SLOTS; k += 1) {
-      (u.uWakePos.value as THREE.Vector4[])[k].copy(wakeTrailRef.current.positions[k]);
-      (u.uWakeVel.value as THREE.Vector4[])[k].copy(wakeTrailRef.current.velocities[k]);
+    // Re-point uniform arrays only while wake is active (or on the frame it clears)
+    if (hasActiveWake === 1 || hadActiveWakeRef.current) {
+      for (let k = 0; k < WAKE_TRAIL_SLOTS; k += 1) {
+        (u.uWakePos.value as THREE.Vector4[])[k].copy(wakeTrailRef.current.positions[k]);
+        (u.uWakeVel.value as THREE.Vector4[])[k].copy(wakeTrailRef.current.velocities[k]);
+      }
+      hadActiveWakeRef.current = hasActiveWake === 1;
     }
 
     if (onFrameMetrics) {

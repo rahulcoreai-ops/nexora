@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { MotionReveal } from "@/components/motion/reveal";
 import { dispatchRiverPulse } from "@/components/river/river-pulse";
 import { AnimatedIcon, type AnimatedIconName } from "@/components/ui/animated-icon";
 
@@ -22,53 +22,43 @@ function StepCardShell({
   index,
   children,
 }: StepCardShellProps) {
-  const prefersReducedMotion = useReducedMotion();
-
-  const content = (
-    <article
-      data-testid={`workflow-step-${step}`}
-      className="nx-workflow-card group flex h-full flex-col justify-between rounded-[22px] p-5 sm:p-6 lg:min-h-[392px]"
-    >
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-mono text-xs font-medium tracking-[0.09em] text-nx-accent">
-            STEP {step}
-          </span>
-          <span
-            aria-hidden="true"
-            className="nx-glass-pill inline-flex size-10 items-center justify-center rounded-xl text-nx-text-secondary transition-colors duration-200 group-hover:border-nx-accent/45 group-hover:text-nx-accent"
-          >
-            <AnimatedIcon name={icon} size={17} />
-          </span>
-        </div>
-
-        <h3 className="font-heading text-[1.125rem] font-semibold leading-[1.24] tracking-[-0.015em] text-nx-text-primary xl:text-[1.1875rem]">
-          {title}
-        </h3>
-
-        <p className="text-[13px] leading-[1.48] text-nx-text-secondary sm:text-[13.5px]">
-          {description}
-        </p>
-      </div>
-
-      <div className="mt-5 pt-1">{children}</div>
-    </article>
-  );
-
-  if (prefersReducedMotion) {
-    return content;
-  }
-
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1], delay: index * 0.06 }}
+    <MotionReveal
+      yOffset={14}
+      scaleFrom={0.99}
+      duration={0.48}
+      delay={Math.min(index * 0.04, 0.12)}
       className="h-full"
     >
-      {content}
-    </motion.div>
+      <article
+        data-testid={`workflow-step-${step}`}
+        className="nx-workflow-card group flex h-full flex-col justify-between rounded-[22px] p-5 sm:p-6 lg:min-h-[392px]"
+      >
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-mono text-xs font-medium tracking-[0.09em] text-nx-accent">
+              STEP {step}
+            </span>
+            <span
+              aria-hidden="true"
+              className="nx-glass-pill inline-flex size-10 items-center justify-center rounded-xl text-nx-text-secondary transition-colors duration-200 group-hover:border-nx-accent/45 group-hover:text-nx-accent"
+            >
+              <AnimatedIcon name={icon} size={17} />
+            </span>
+          </div>
+
+          <h3 className="font-heading text-[1.125rem] font-semibold leading-[1.24] tracking-[-0.015em] text-nx-text-primary xl:text-[1.1875rem]">
+            {title}
+          </h3>
+
+          <p className="text-[13px] leading-[1.48] text-nx-text-secondary sm:text-[13.5px]">
+            {description}
+          </p>
+        </div>
+
+        <div className="mt-5 pt-1">{children}</div>
+      </article>
+    </MotionReveal>
   );
 }
 

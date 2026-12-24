@@ -13,9 +13,9 @@ export interface RiverGlobeProfile {
 
 export const RIVER_GLOBE_TIER_PROFILES: Record<RiverViewportTier, RiverGlobeProfile> = {
   desktop: {
-    radiusWorld: 1.06,
-    centerWorldX: -2.26,
-    centerWorldY: 2.62,
+    radiusWorld: 0.94,
+    centerWorldX: -1.62,
+    centerWorldY: 2.28,
     cameraZ: 9.8,
     globeAlphaScale: 0.80,
   },
@@ -57,48 +57,30 @@ export function computeGlobePoint(
   const rC = seededUnit(index, 13);
   const rD = seededUnit(index, 14);
 
-  // Uniform Fibonacci sphere base with organic azimuthal drift to avoid mechanical grid cadence
-  const u = (index + 0.35 + rA * 0.3) / safeCount;
-  let py = Math.max(-1, Math.min(1, 1 - 2 * u));
+  // Crisp 21st.dev-inspired Fibonacci sphere distribution with subtle organic variation
+  const u = (index + 0.5) / safeCount;
+  const py = Math.max(-1, Math.min(1, 1 - 2 * u));
   const radialSq = Math.max(0, 1 - py * py);
   const sinTheta = Math.sqrt(radialSq);
 
-  const filamentWave = Math.sin(index * 0.13 + rB * 6.28318) * 0.22;
-  const phi = index * GOLDEN_ANGLE + filamentWave + (rC - 0.5) * 0.38;
+  const phi = index * GOLDEN_ANGLE + (rC - 0.5) * 0.04;
+  const px = Math.cos(phi) * sinTheta;
+  const pz = Math.sin(phi) * sinTheta;
 
-  let px = Math.cos(phi) * sinTheta;
-  let pz = Math.sin(phi) * sinTheta;
-
-  // Gentle organic latitude condensation along a 23-deg tilted neural equator for Core & Spark
-  if ((layerId === 0 || layerId === 3) && rD < 0.38) {
-    const tilt = 0.4; // ~23 deg
-    const ry = py * Math.cos(tilt) - pz * Math.sin(tilt);
-    const rz = py * Math.sin(tilt) + pz * Math.cos(tilt);
-    const pinchedY = ry * 0.52;
-    const len = Math.max(1e-4, Math.hypot(px, pinchedY, rz));
-    px /= len;
-    py = (pinchedY * Math.cos(-tilt) - rz * Math.sin(-tilt)) / len;
-    pz = (pinchedY * Math.sin(-tilt) + rz * Math.cos(-tilt)) / len;
-    const normLen = Math.max(1e-4, Math.hypot(px, py, pz));
-    px /= normLen;
-    py /= normLen;
-    pz /= normLen;
-  }
-
-  // Layer-specific depth shell radius
-  let radius = 0.96 + (rA - 0.5) * 0.11;
+  // Tight architectural shell radii: crisp dotted surface + subtle depth layers
+  let radius = 0.992 + (rA - 0.5) * 0.024;
   if (layerId === 1) {
-    // Secondary swirling inner + outer meridian depth
-    radius = 0.72 + rB * 0.36;
+    // Secondary inner-shell dots for crisp 3D hemisphere depth
+    radius = 0.94 + rB * 0.055;
   } else if (layerId === 2) {
-    // Foreground subtle orbital nodes outside primary shell
-    radius = 1.07 + rC * 0.18;
+    // Foreground subtle orbital nodes just outside primary dotted shell
+    radius = 1.04 + rC * 0.06;
   } else if (layerId === 3) {
-    // Accent sparks riding along the crisp luminous mantle
-    radius = 0.97 + rA * 0.09;
+    // Accent chartreuse sparks seated cleanly on the spherical mantle
+    radius = 1.0 + rA * 0.018;
   } else if (layerId === 4) {
-    // Atmospheric Mist anchors glowing soft volumetric interior
-    radius = 0.22 + rB * 0.38;
+    // Atmospheric Mist anchors glowing softly inside the core
+    radius = 0.35 + rB * 0.22;
   }
 
   // Deterministic formation & morph stagger seed [0..1], biased lightly from bottom->top so unwinding sweeps cleanly

@@ -37,5 +37,13 @@ export default defineConfig({
     url: "http://127.0.0.1:3100",
     reuseExistingServer: false,
     timeout: 60_000,
+    env: {
+      AUTH_SESSION_SECRET:
+        process.env.AUTH_SESSION_SECRET ||
+        "nexora-playwright-e2e-session-secret-01",
+      NEXORA_DEMO_USER_PASSWORD:
+        process.env.NEXORA_DEMO_USER_PASSWORD || "DemoCustomer#2026!",
+      NEXORA_ENABLE_DEMO_SEED: "true",
+    },
   },
 });

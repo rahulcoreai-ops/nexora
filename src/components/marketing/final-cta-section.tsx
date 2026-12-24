@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useSyncExternalStore, type MouseEvent } from "react";
 import { useReducedMotion } from "motion/react";
+import { useAuthModal } from "@/components/auth/auth-modal-provider";
+import { MotionReveal } from "@/components/motion/reveal";
 import { EcosystemShowcase } from "@/components/marketing/ecosystem-showcase";
 import { dispatchRiverPulse } from "@/components/river/river-pulse";
 import { AnimatedIcon } from "@/components/ui/animated-icon";
@@ -25,6 +27,7 @@ const getReducedSnapshot = (): boolean => {
 };
 
 export function FinalCtaSection() {
+  const { openAuthModal } = useAuthModal();
   const hookReduced = Boolean(useReducedMotion());
   const mediaReduced = useSyncExternalStore(
     subscribeReduced,
@@ -72,7 +75,8 @@ export function FinalCtaSection() {
       className="relative scroll-mt-24 border-b border-nx-border/70 py-8 sm:py-10 lg:py-11"
     >
       <Container>
-        <div className="nx-get-started-shell relative overflow-hidden rounded-[22px] p-5 sm:p-7 lg:px-10 lg:py-7">
+        <MotionReveal>
+          <div className="nx-get-started-shell relative overflow-hidden rounded-[22px] p-5 sm:p-7 lg:px-10 lg:py-7">
           <div className="relative z-10 grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-8">
             {/* Left Editorial Column + Compact Identity Strip */}
             <div className="flex flex-col justify-center gap-5 lg:col-span-5">
@@ -160,8 +164,11 @@ export function FinalCtaSection() {
               {/* Dual Prominent CTA Actions */}
               <div className="flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
                 <Link
-                  href="#workspace"
-                  onClick={(e) => handleAnchorScroll(e, "#workspace")}
+                  href="/auth/sign-up"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    openAuthModal({ mode: "sign-up" });
+                  }}
                   className="inline-flex min-h-[42px] min-w-[164px] items-center justify-center gap-2 rounded-full border border-transparent bg-nx-accent px-6 py-2 text-[13.5px] font-semibold text-nx-accent-contrast no-underline shadow-[0_0_24px_-6px_var(--nx-accent-glow)] transition-[background-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-nx-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nx-accent"
                 >
                   <span>Start for Free</span>
@@ -188,6 +195,7 @@ export function FinalCtaSection() {
             </div>
           </div>
         </div>
+        </MotionReveal>
       </Container>
     </section>
   );

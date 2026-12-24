@@ -203,6 +203,7 @@ export function useRiverMotionController(
   });
 
   const pointerTargetRef = useRef({ x: -1000, y: -1000 });
+  const loadingInitializedRef = useRef(false);
   const publishedStateRef = useRef<RiverMotionStateId>(
     prefersReducedMotion ? "REDUCED_MOTION" : "READING_IDLE",
   );
@@ -213,21 +214,28 @@ export function useRiverMotionController(
     if (typeof window === "undefined") return;
 
     const snap = stateRef.current;
+    const currentScrollY = scrollY.get();
     snap.prefersReducedMotion = prefersReducedMotion;
+    snap.scrollY = currentScrollY;
     snap.pointerFine =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     snap.themeMode = readActiveThemeMode();
-    motionRef.current = createRiverMotionState(
-      performance.now(),
-      scrollY.get(),
-      "hero",
-    );
-    loadingRef.current = createRiverLoadingState({
-      nowMs: performance.now(),
-      reducedMotion: prefersReducedMotion,
-      startCompleted: Boolean(optionsRef.current.startCompleted),
-    });
+
+    if (!loadingInitializedRef.current) {
+      motionRef.current = createRiverMotionState(
+        performance.now(),
+        currentScrollY,
+        "hero",
+      );
+      loadingRef.current = createRiverLoadingState({
+        nowMs: performance.now(),
+        reducedMotion: prefersReducedMotion,
+        startCompleted: Boolean(optionsRef.current.startCompleted),
+        initialScrollY: currentScrollY,
+      });
+      loadingInitializedRef.current = true;
+    }
     readinessCacheRef.current = probeDomCriticalReadiness(
       snap.firstFrameRendered,
       snap.webglReady,
@@ -235,6 +243,8 @@ export function useRiverMotionController(
     snap.lifecycle = loadingRef.current.lifecycle;
     snap.formationProgress = loadingRef.current.formationProgress;
     snap.morphProgress = loadingRef.current.morphProgress;
+    snap.globeRotationRad = loadingRef.current.globeRotationRad;
+    snap.globePulseRad = loadingRef.current.globePulseRad;
     if (publishedLifecycleRef.current !== loadingRef.current.lifecycle) {
       publishedLifecycleRef.current = loadingRef.current.lifecycle;
       optionsRef.current.onLifecycleChange?.(loadingRef.current.lifecycle);
@@ -425,10 +435,7 @@ export function useRiverMotionController(
       }
 
       const loadingState = loadingRef.current;
-      if (
-        loadingState.lifecycle !== "RIVER_ACTIVE" &&
-        loadingState.lifecycle !== "STATIC_FALLBACK"
-      ) {
+      if (loadingState.lifecycle !== "STATIC_FALLBACK") {
         if (!loadingState.criticalReadySeen) {
           readinessCacheRef.current = probeDomCriticalReadiness(
             snap.firstFrameRendered,
@@ -468,33 +475,43 @@ export function useRiverMotionController(
         }
       }
 
-      // Smooth fine-pointer screen & NDC coordinates
-      const vw = Math.max(1, snap.viewWidth);
-      const vh = Math.max(1, snap.viewHeight);
+      // High-responsiveness pointer tracking with damped velocity & idle short-circuit
       if (snap.pointerFine && snap.pointerActive && !prefersReducedMotion) {
+        const vw = Math.max(1, snap.viewWidth);
+        const vh = Math.max(1, snap.viewHeight);
         const targetX = pointerTargetRef.current.x;
         const targetY = pointerTargetRef.current.y;
         if (snap.pointerX < -500) {
           snap.pointerX = targetX;
           snap.pointerY = targetY;
+          snap.pointerVx = 0;
+          snap.pointerVy = 0;
         } else {
           const prevX = snap.pointerX;
           const prevY = snap.pointerY;
-          const lerp = 1 - Math.exp(-safeDt * 11);
-          snap.pointerX += (targetX - snap.pointerX) * lerp;
-          snap.pointerY += (targetY - snap.pointerY) * lerp;
-          snap.pointerVx = (snap.pointerX - prevX) / safeDt;
-          snap.pointerVy = (snap.pointerY - prevY) / safeDt;
+          const posLerp = 1 - Math.exp(-safeDt * 38);
+          snap.pointerX += (targetX - snap.pointerX) * posLerp;
+          snap.pointerY += (targetY - snap.pointerY) * posLerp;
+          const rawVx = Math.max(-1400, Math.min(1400, (snap.pointerX - prevX) / safeDt));
+          const rawVy = Math.max(-1400, Math.min(1400, (snap.pointerY - prevY) / safeDt));
+          const velLerp = 1 - Math.exp(-safeDt * 10.0);
+          snap.pointerVx += (rawVx - snap.pointerVx) * velLerp;
+          snap.pointerVy += (rawVy - snap.pointerVy) * velLerp;
         }
         snap.pointerNdcX = (snap.pointerX / vw) * 2 - 1;
         snap.pointerNdcY = -((snap.pointerY / vh) * 2 - 1);
         const speed = Math.hypot(snap.pointerVx, snap.pointerVy);
-        const targetWake = Math.min(1, 0.35 + speed / 900);
-        snap.pointerWake += (targetWake - snap.pointerWake) * (1 - Math.exp(-safeDt * 6));
-      } else {
-        snap.pointerVx *= Math.exp(-safeDt * 5);
-        snap.pointerVy *= Math.exp(-safeDt * 5);
-        snap.pointerWake *= Math.exp(-safeDt * 3.1);
+        const targetWake = Math.min(1, 0.34 + speed / 950);
+        snap.pointerWake += (targetWake - snap.pointerWake) * (1 - Math.exp(-safeDt * 14.0));
+      } else if (snap.pointerWake > 0 || Math.abs(snap.pointerVx) > 0.01 || Math.abs(snap.pointerVy) > 0.01) {
+        const velDecay = Math.exp(-safeDt * 6.5);
+        snap.pointerVx *= velDecay;
+        snap.pointerVy *= velDecay;
+        if (Math.hypot(snap.pointerVx, snap.pointerVy) < 0.05) {
+          snap.pointerVx = 0;
+          snap.pointerVy = 0;
+        }
+        snap.pointerWake *= Math.exp(-safeDt * 3.5);
         if (snap.pointerWake < 0.005) snap.pointerWake = 0;
       }
 

@@ -136,6 +136,29 @@ export const ACADEMY_TIERS: readonly AcademyTier[] = [
   },
 ] as const;
 
+export interface AcademyDeckCardItem {
+  id: string;
+  label: string;
+  icon: "sprout" | "layers" | "box" | "waypoints" | "crown" | "book-open-text";
+  description?: string;
+  href?: string;
+}
+
+export const ACADEMY_DECK_CARDS: readonly AcademyDeckCardItem[] = [
+  ...ACADEMY_TIERS.map((tier) => ({
+    id: tier.id,
+    label: tier.level,
+    icon: tier.icon,
+  })),
+  {
+    id: "prompt-library",
+    label: "Prompt Library",
+    icon: "book-open-text",
+    description: "Explore structured, reusable AI prompts.",
+    href: "/prompt-library",
+  },
+] as const;
+
 export interface PlaygroundVariantLine {
   label: string;
   value: string;

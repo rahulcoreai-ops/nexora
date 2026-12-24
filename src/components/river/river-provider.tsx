@@ -33,9 +33,11 @@ interface RiverContextValue {
   backend: RiverActiveBackend;
   quality: River3DQualityPreset["id"];
   introCompleted: boolean;
+  preloaderActive: boolean;
   setBackend: (backend: RiverActiveBackend) => void;
   setQuality: (quality: River3DQualityPreset["id"]) => void;
   markIntroCompleted: () => void;
+  setPreloaderActive: (active: boolean) => void;
 }
 
 const RiverContext = createContext<RiverContextValue | null>(null);
@@ -46,6 +48,9 @@ export function RiverProvider({ children }: { children: ReactNode }) {
     useState<River3DQualityPreset["id"]>("high");
   const [introCompleted, setIntroCompleted] = useState<boolean>(
     () => spaIntroCompleted,
+  );
+  const [preloaderActive, setPreloaderActiveState] = useState<boolean>(
+    () => !spaIntroCompleted,
   );
 
   const setBackend = useCallback((next: RiverActiveBackend) => {
@@ -59,6 +64,11 @@ export function RiverProvider({ children }: { children: ReactNode }) {
   const markIntroCompleted = useCallback(() => {
     spaIntroCompleted = true;
     setIntroCompleted(true);
+    setPreloaderActiveState(false);
+  }, []);
+
+  const setPreloaderActive = useCallback((active: boolean) => {
+    setPreloaderActiveState((prev) => (prev === active ? prev : active));
   }, []);
 
   const value = useMemo(
@@ -66,11 +76,22 @@ export function RiverProvider({ children }: { children: ReactNode }) {
       backend,
       quality,
       introCompleted,
+      preloaderActive,
       setBackend,
       setQuality,
       markIntroCompleted,
+      setPreloaderActive,
     }),
-    [backend, quality, introCompleted, setBackend, setQuality, markIntroCompleted],
+    [
+      backend,
+      quality,
+      introCompleted,
+      preloaderActive,
+      setBackend,
+      setQuality,
+      markIntroCompleted,
+      setPreloaderActive,
+    ],
   );
 
   return (

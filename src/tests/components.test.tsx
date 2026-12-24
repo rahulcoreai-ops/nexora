@@ -33,6 +33,8 @@ import {
   writeWorkspaceLibraryHandoff,
 } from "@/lib/prompt-library-handoff";
 import { NexoraProviders } from "@/components/providers/nexora-providers";
+import { FloatingChatbot } from "@/components/chatbot/floating-chatbot";
+import { CHAT_QUICK_ACTIONS } from "@/components/chatbot/chatbot-engine";
 import {
   CancellableTimeline,
   DEMO_TIMINGS,
@@ -722,9 +724,9 @@ describe("NEXORA core UI and interactive marketing sections", () => {
       constructor(cb: (entries: IntersectionObserverEntry[]) => void) {
         observerCb = cb;
       }
-      observe() {}
-      disconnect() {}
-      unobserve() {}
+      observe() { }
+      disconnect() { }
+      unobserve() { }
     }
     (window as unknown as Record<string, unknown>).IntersectionObserver =
       ControlledObserver;
@@ -881,17 +883,17 @@ describe("NEXORA core UI and interactive marketing sections", () => {
 
   it("drives sequential 3D Academy card progression, manual click coordination, keyboard nav, tab pause, and reduced motion", async () => {
     vi.useFakeTimers();
-    let observerCb: ((entries: IntersectionObserverEntry[]) => void) | null = null;
+    const observerCbs: ((entries: IntersectionObserverEntry[]) => void)[] = [];
     const OriginalIntersectionObserver = window.IntersectionObserver;
     const OriginalMatchMedia = window.matchMedia;
 
     class MockObserver {
       constructor(cb: (entries: IntersectionObserverEntry[]) => void) {
-        observerCb = cb;
+        observerCbs.push(cb);
       }
-      observe() {}
-      unobserve() {}
-      disconnect() {}
+      observe() { }
+      unobserve() { }
+      disconnect() { }
     }
 
     (window as unknown as Record<string, unknown>).IntersectionObserver = MockObserver;
@@ -906,10 +908,14 @@ describe("NEXORA core UI and interactive marketing sections", () => {
     const section = container.querySelector("#academy") as HTMLElement;
     const stack = screen.getByTestId("academy-card-stack");
 
-    // 1. Initial state: Beginner foreground (depthSlot=0), dashboard cards visible
+    // 1. Initial state: Beginner foreground (depthSlot=0), all 6 cards present including Prompt Library (depthSlot=5)
     expect(stack.getAttribute("data-active-tier")).toBe("beginner");
+    expect(stack.getAttribute("data-card-count")).toBe("6");
     expect(screen.getByTestId("academy-depth-card-beginner").getAttribute("data-depth-slot")).toBe("0");
     expect(screen.getByTestId("academy-depth-card-master").getAttribute("data-depth-slot")).toBe("4");
+    const promptLibCard = screen.getByTestId("academy-depth-card-prompt-library");
+    expect(promptLibCard.getAttribute("data-depth-slot")).toBe("5");
+    expect(promptLibCard.getAttribute("href")).toBe("/prompt-library");
     expect(screen.getByText("Beginner Track")).toBeTruthy();
     expect(screen.getByText("Practical Challenge")).toBeTruthy();
     expect(screen.getByText("Prompt Exercise")).toBeTruthy();
@@ -919,25 +925,61 @@ describe("NEXORA core UI and interactive marketing sections", () => {
     // 2. Before entering viewport, cycling is paused
     expect(section.getAttribute("data-auto-cycling")).toBe("false");
 
-    // 3. Enter viewport -> cycles sequentially 0 -> 1 -> 2 -> 3 -> 4 -> 0 every 2600ms
+    // 3. Enter viewport -> cycles sequentially 0 -> 1 -> 2 -> 3 -> 4 -> 5 (Prompt Library) -> 0 every 2750ms
     act(() => {
-      observerCb?.([
-        {
-          isIntersecting: true,
-          intersectionRatio: 0.4,
-          intersectionRect: { height: 240 } as DOMRectReadOnly,
-        } as IntersectionObserverEntry,
-      ]);
+      for (const cb of observerCbs) {
+        cb([
+          {
+            isIntersecting: true,
+            intersectionRatio: 0.4,
+            intersectionRect: { height: 240 } as DOMRectReadOnly,
+          } as IntersectionObserverEntry,
+        ]);
+      }
     });
     expect(section.getAttribute("data-auto-cycling")).toBe("true");
 
-    const expectedOrder = ["intermediate", "advanced", "pro", "master", "beginner"];
+    const expectedOrder = [
+      "intermediate",
+      "advanced",
+      "pro",
+      "master",
+      "prompt-library",
+      "beginner",
+    ];
     for (const nextId of expectedOrder) {
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(2600);
+        await vi.advanceTimersByTimeAsync(2750);
       });
       expect(stack.getAttribute("data-active-tier")).toBe(nextId);
     }
+
+    // Leaving viewport pauses the loop; returning resumes it
+    act(() => {
+      for (const cb of observerCbs) {
+        cb([
+          {
+            isIntersecting: false,
+            intersectionRatio: 0,
+            intersectionRect: { height: 0 } as DOMRectReadOnly,
+          } as IntersectionObserverEntry,
+        ]);
+      }
+    });
+    expect(section.getAttribute("data-auto-cycling")).toBe("false");
+
+    act(() => {
+      for (const cb of observerCbs) {
+        cb([
+          {
+            isIntersecting: true,
+            intersectionRatio: 0.4,
+            intersectionRect: { height: 240 } as DOMRectReadOnly,
+          } as IntersectionObserverEntry,
+        ]);
+      }
+    });
+    expect(section.getAttribute("data-auto-cycling")).toBe("true");
 
     // 4. Hovering the card stack pauses sequential progression cleanly
     fireEvent.mouseEnter(stack);
@@ -1002,13 +1044,15 @@ describe("NEXORA core UI and interactive marketing sections", () => {
     );
     const reducedSection = reducedRender.container.querySelector("#academy") as HTMLElement;
     act(() => {
-      observerCb?.([
-        {
-          isIntersecting: true,
-          intersectionRatio: 0.5,
-          intersectionRect: { height: 260 } as DOMRectReadOnly,
-        } as IntersectionObserverEntry,
-      ]);
+      for (const cb of observerCbs) {
+        cb([
+          {
+            isIntersecting: true,
+            intersectionRatio: 0.5,
+            intersectionRect: { height: 260 } as DOMRectReadOnly,
+          } as IntersectionObserverEntry,
+        ]);
+      }
     });
     expect(reducedSection.getAttribute("data-auto-cycling")).toBe("false");
     expect(
@@ -1228,7 +1272,7 @@ describe("NEXORA core UI and interactive marketing sections", () => {
     expect(screen.getByText(/become better at ai\./i)).toBeTruthy();
     expect(
       screen.getByRole("link", { name: /start for free/i }).getAttribute("href"),
-    ).toBe("#workspace");
+    ).toBe("/auth/sign-up");
     expect(
       screen
         .getByRole("link", { name: /explore playground/i })
@@ -1290,7 +1334,7 @@ describe("NEXORA core UI and interactive marketing sections", () => {
     ).toContain("New");
   });
 
-  it("SiteFooter preserves placeholders/contact while exposing Academy & Creation with Prompt Library", () => {
+  it("SiteFooter renders glass layout, 4 columns, social placeholders, copyable email pill, and honest newsletter preview", () => {
     render(<SiteFooter />);
     expect(
       screen.getByRole("heading", { name: /academy & creation/i }),
@@ -1303,8 +1347,32 @@ describe("NEXORA core UI and interactive marketing sections", () => {
         .getByRole("link", { name: /privacy policy \(placeholder\)/i })
         .getAttribute("href"),
     ).toBe("/#get-started");
+    expect(screen.getByText("hello@nexora.example")).toBeTruthy();
+
+    // Non-navigational social placeholders in exact reference order
+    for (const label of ["YouTube", "GitHub", "LinkedIn", "X"]) {
+      const btn = screen.getByRole("button", {
+        name: new RegExp(`${label} \\(link not yet configured\\)`, "i"),
+      });
+      expect(btn.getAttribute("aria-disabled")).toBe("true");
+    }
+
+    // Contact email copy confirmation
+    fireEvent.click(
+      screen.getByRole("button", { name: /copy hello@nexora\.example/i }),
+    );
+    expect(screen.getByText(/copied contact email\./i)).toBeTruthy();
+
+    // Newsletter preview stays honest (no fake subscription success)
+    expect(screen.getByText(/stay in the loop/i)).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText(/enter your email/i), {
+      target: { value: "builder@nexora.example" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /subscribe/i }));
     expect(
-      screen.getByText(/contact: hello@nexora\.example/i),
+      screen.getByText(
+        /preview mode — newsletter subscriptions are not yet connected\./i,
+      ),
     ).toBeTruthy();
   });
 
@@ -1379,5 +1447,146 @@ describe("NEXORA core UI and interactive marketing sections", () => {
     writePlaygroundLibraryHandoff(sample);
     expect(readWorkspaceLibraryHandoff()?.title).toBe(sample.title);
     expect(readPlaygroundLibraryHandoff()?.title).toBe(sample.title);
+  });
+});
+
+describe("FloatingChatbot", () => {
+  it("opens, persists conversation across close/reopen, expands, answers honestly, and clears", () => {
+    vi.useFakeTimers();
+    Element.prototype.scrollIntoView = vi.fn();
+
+    render(<FloatingChatbot />);
+
+    const launcher = screen.getByRole("button", {
+      name: /open nexora assistant/i,
+    });
+    expect(launcher.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(launcher);
+    expect(
+      screen.getByRole("dialog", { name: /nexora assistant/i }),
+    ).toBeTruthy();
+    expect(screen.getByText(/hi, i'm nexora/i)).toBeTruthy();
+
+    for (const action of CHAT_QUICK_ACTIONS) {
+      expect(screen.getByRole("button", { name: action.label })).toBeTruthy();
+    }
+
+    expect(screen.getByText("What is Prompt Library?")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /open prompt library/i }),
+    ).toBeTruthy();
+
+    // Expand & Collapse
+    const expandBtn = screen.getByRole("button", { name: /expand assistant/i });
+    fireEvent.click(expandBtn);
+    expect(
+      screen.getByRole("button", { name: /collapse assistant/i }),
+    ).toBeTruthy();
+
+    // Quick action -> Pricing
+    fireEvent.click(screen.getByRole("button", { name: "Pricing & Plans" }));
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(
+      screen.getByRole("button", { name: /view pricing & plans/i }),
+    ).toBeTruthy();
+
+    // Close & reopen preserves conversation
+    fireEvent.click(screen.getByRole("button", { name: /close assistant/i }));
+    expect(
+      screen
+        .getByRole("button", { name: /open nexora assistant/i })
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
+    fireEvent.click(
+      screen.getByRole("button", { name: /open nexora assistant/i }),
+    );
+    expect(
+      screen
+        .getByRole("button", { name: /close nexora assistant/i })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+    expect(
+      screen.getByRole("button", { name: /view pricing & plans/i }),
+    ).toBeTruthy();
+
+    // Empty submit disabled & Shift+Enter does not submit
+    const input = screen.getByLabelText(/ask nexora something/i);
+    const sendBtn = screen.getByRole("button", { name: /send message/i });
+    expect((sendBtn as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.change(input, { target: { value: "Line 1" } });
+    fireEvent.keyDown(input, { key: "Enter", shiftKey: true });
+    expect((input as HTMLTextAreaElement).value).toBe("Line 1");
+
+    // Out-of-scope fallback
+    fireEvent.change(input, {
+      target: { value: "What is the weather in Tokyo?" },
+    });
+    fireEvent.keyDown(input, { key: "Enter", shiftKey: false });
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(
+      screen.getByText(/i'm not fully sure about that yet/i),
+    ).toBeTruthy();
+
+    // Attachment notice
+    fireEvent.click(screen.getByRole("button", { name: /attachment info/i }));
+    expect(
+      screen.getByText(/attachments are not yet enabled in preview/i),
+    ).toBeTruthy();
+
+    // Clear conversation
+    fireEvent.click(
+      screen.getByRole("button", { name: /clear conversation/i }),
+    );
+    expect(screen.queryByText("What is Prompt Library?")).toBeNull();
+    expect(screen.queryByText("Today")).toBeNull();
+  });
+
+  it("Dual Mega Menu: opens Product, switches directly to Academy, closes on Escape, and supports mobile accordions", async () => {
+    render(
+      <NexoraProviders>
+        <NavigationMenu />
+      </NexoraProviders>,
+    );
+
+    const productBtn = screen.getByRole("button", { name: /^product menu$/i });
+    const academyBtn = screen.getByRole("button", { name: /^academy menu$/i });
+
+    expect(productBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(academyBtn.getAttribute("aria-expanded")).toBe("false");
+
+    // Click Product menu -> opens Product Mega Menu
+    fireEvent.click(productBtn);
+    expect(productBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByTestId("mega-menu-product")).toBeTruthy();
+    expect(screen.queryByTestId("mega-menu-academy")).toBeNull();
+
+    // Switch directly to Academy Mega Menu
+    fireEvent.click(academyBtn);
+    expect(academyBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(productBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByTestId("mega-menu-academy")).toBeTruthy();
+    expect(screen.getByTestId("mega-menu-hover-bridge")).toBeTruthy();
+    expect(screen.getByTestId("academy-mega-menu-card-stack").getAttribute("data-card-count")).toBe("6");
+    expect(screen.getByTestId("academy-mega-card-prompt-library").getAttribute("href")).toBe("/prompt-library");
+    expect(screen.queryByTestId("mega-menu-product")).toBeNull();
+
+    // Escape closes and restores focus to Academy menu button
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(academyBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(academyBtn);
+
+    // Mobile drawer expandable Product and Academy accordions
+    fireEvent.click(screen.getByRole("button", { name: /open navigation menu/i }));
+    const mobileDialog = screen.getByRole("dialog", { name: /mobile navigation/i });
+    const mobProductBtn = mobileDialog.querySelector("button[aria-expanded]") as HTMLButtonElement;
+    fireEvent.click(mobProductBtn);
+    expect(mobProductBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(mobileDialog.textContent).toContain("AI Workspace");
   });
 });

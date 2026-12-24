@@ -1,0 +1,2223 @@
+{
+  "version": "1.0.0",
+  "generatedAt": "2026-12-24T14:00:00.000Z",
+  "demoUsers": [
+    {
+      "id": "demo-customer-rahul",
+      "name": "Rahul Karmakar",
+      "email": "rahul.coreai@gmail.com",
+      "avatarInitials": "RK",
+      "role": "student",
+      "accountType": "Customer",
+      "status": "Active",
+      "emailVerified": true,
+      "planLabel": "Free Explorer",
+      "onboardingCompleted": true,
+      "createdAt": "2026-08-14T09:30:00.000Z",
+      "bio": "Geospatial and AI systems learner exploring structured prompt engineering.",
+      "location": "India"
+    },
+    {
+      "id": "demo-customer-alex",
+      "name": "Alex Morgan",
+      "email": "alex.morgan@nexora.demo",
+      "avatarInitials": "AM",
+      "role": "student",
+      "accountType": "Customer",
+      "status": "Active",
+      "emailVerified": true,
+      "planLabel": "Pro Creator",
+      "onboardingCompleted": true,
+      "createdAt": "2026-06-03T11:15:00.000Z",
+      "bio": "Product designer and full-stack builder prototyping AI workflows.",
+      "location": "United States"
+    },
+    {
+      "id": "demo-customer-sophia",
+      "name": "Sophia Williams",
+      "email": "sophia.williams@nexora.demo",
+      "avatarInitials": "SW",
+      "role": "expert",
+      "accountType": "Customer",
+      "status": "Active",
+      "emailVerified": true,
+      "planLabel": "Master Creator",
+      "onboardingCompleted": true,
+      "createdAt": "2026-04-19T08:00:00.000Z",
+      "bio": "Prompt systems architect designing multi-stage evaluation rubrics.",
+      "location": "United Kingdom"
+    },
+    {
+      "id": "demo-customer-arjun",
+      "name": "Arjun Mehta",
+      "email": "arjun.mehta@nexora.demo",
+      "avatarInitials": "AM",
+      "role": "aspirant",
+      "accountType": "Customer",
+      "status": "Active",
+      "emailVerified": true,
+      "planLabel": "Free Explorer",
+      "onboardingCompleted": true,
+      "createdAt": "2026-11-01T14:20:00.000Z",
+      "bio": "Computer science undergraduate learning structured prompting.",
+      "location": "India"
+    },
+    {
+      "id": "demo-customer-emma",
+      "name": "Emma Wilson",
+      "email": "emma.wilson@nexora.demo",
+      "avatarInitials": "EW",
+      "role": "student",
+      "accountType": "Customer",
+      "status": "Active",
+      "emailVerified": true,
+      "planLabel": "Pro Creator",
+      "onboardingCompleted": true,
+      "createdAt": "2026-07-22T16:45:00.000Z",
+      "bio": "Content strategist crafting technical documentation and research briefs.",
+      "location": "Canada"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "demo-conv-01",
+      "userId": "demo-customer-rahul",
+      "title": "How to build an AI SaaS platform",
+      "category": "AI & Technology",
+      "hoursAgo": 2,
+      "pinned": true,
+      "archived": false,
+      "createdAt": "2026-12-24T11:00:00.000Z",
+      "updatedAt": "2026-12-24T12:00:00.000Z"
+    },
+    {
+      "id": "demo-conv-02",
+      "userId": "demo-customer-rahul",
+      "title": "GIS and Remote Sensing learning plan",
+      "category": "Learning & Education",
+      "hoursAgo": 5,
+      "pinned": true,
+      "archived": false,
+      "createdAt": "2026-12-24T08:00:00.000Z",
+      "updatedAt": "2026-12-24T09:00:00.000Z"
+    },
+    {
+      "id": "demo-conv-03",
+      "userId": "demo-customer-rahul",
+      "title": "Website design inspiration",
+      "category": "Creative Work",
+      "hoursAgo": 8,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-24T05:00:00.000Z",
+      "updatedAt": "2026-12-24T06:00:00.000Z"
+    },
+    {
+      "id": "demo-conv-04",
+      "userId": "demo-customer-rahul",
+      "title": "Understanding prompt engineering",
+      "category": "AI & Technology",
+      "hoursAgo": 28,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-23T09:00:00.000Z",
+      "updatedAt": "2026-12-23T10:00:00.000Z"
+    },
+    {
+      "id": "demo-conv-05",
+      "userId": "demo-customer-rahul",
+      "title": "Python for geospatial analysis",
+      "category": "Learning & Education",
+      "hoursAgo": 32,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-23T05:00:00.000Z",
+      "updatedAt": "2026-12-23T06:00:00.000Z"
+    },
+    {
+      "id": "demo-conv-06",
+      "userId": "demo-customer-rahul",
+      "title": "Building a startup business plan",
+      "category": "Productivity & Business",
+      "hoursAgo": 36,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-23T01:00:00.000Z",
+      "updatedAt": "2026-12-23T02:00:00.000Z"
+    },
+    {
+      "id": "demo-conv-07",
+      "userId": "demo-customer-rahul",
+      "title": "React and Next.js architecture",
+      "category": "AI & Technology",
+      "hoursAgo": 60,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-22T01:00:00.000Z",
+      "updatedAt": "2026-12-22T02:00:00.000Z"
+    },
+    {
+      "id": "demo-conv-08",
+      "userId": "demo-customer-rahul",
+      "title": "Geography study notes",
+      "category": "Learning & Education",
+      "hoursAgo": 78,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-21T07:00:00.000Z",
+      "updatedAt": "2026-12-21T08:00:00.000Z"
+    },
+    {
+      "id": "demo-conv-09",
+      "userId": "demo-customer-rahul",
+      "title": "Creating a product launch strategy",
+      "category": "Productivity & Business",
+      "hoursAgo": 96,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-20T13:00:00.000Z",
+      "updatedAt": "2026-12-20T14:00:00.000Z"
+    },
+    {
+      "id": "demo-conv-10",
+      "userId": "demo-customer-rahul",
+      "title": "Brand identity brainstorming",
+      "category": "Creative Work",
+      "hoursAgo": 112,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-19T21:00:00.000Z",
+      "updatedAt": "2026-12-19T22:00:00.000Z"
+    },
+    {
+      "id": "demo-conv-11",
+      "userId": "demo-customer-rahul",
+      "title": "PostgreSQL database optimization",
+      "category": "AI & Technology",
+      "hoursAgo": 132,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-19T01:00:00.000Z",
+      "updatedAt": "2026-12-19T02:00:00.000Z"
+    },
+    {
+      "id": "demo-conv-12",
+      "userId": "demo-customer-rahul",
+      "title": "Preparing for competitive examinations",
+      "category": "Learning & Education",
+      "hoursAgo": 150,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-18T07:00:00.000Z",
+      "updatedAt": "2026-12-18T08:00:00.000Z"
+    },
+    {
+      "id": "demo-conv-13",
+      "userId": "demo-customer-rahul",
+      "title": "Building an AI chatbot",
+      "category": "AI & Technology",
+      "hoursAgo": 210,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-15T19:00:00.000Z",
+      "updatedAt": "2026-12-15T20:00:00.000Z"
+    },
+    {
+      "id": "demo-conv-14",
+      "userId": "demo-customer-rahul",
+      "title": "Marketing campaign ideas",
+      "category": "Productivity & Business",
+      "hoursAgo": 240,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-14T13:00:00.000Z",
+      "updatedAt": "2026-12-14T14:00:00.000Z"
+    },
+    {
+      "id": "demo-conv-15",
+      "userId": "demo-customer-rahul",
+      "title": "Writing professional emails",
+      "category": "Productivity & Business",
+      "hoursAgo": 280,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-12T21:00:00.000Z",
+      "updatedAt": "2026-12-12T22:00:00.000Z"
+    },
+    {
+      "id": "demo-conv-16",
+      "userId": "demo-customer-rahul",
+      "title": "Dashboard UI improvement",
+      "category": "Creative Work",
+      "hoursAgo": 320,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-11T05:00:00.000Z",
+      "updatedAt": "2026-12-11T06:00:00.000Z"
+    },
+    {
+      "id": "demo-conv-17",
+      "userId": "demo-customer-rahul",
+      "title": "Logo design concepts",
+      "category": "Creative Work",
+      "hoursAgo": 360,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-09T13:00:00.000Z",
+      "updatedAt": "2026-12-09T14:00:00.000Z"
+    },
+    {
+      "id": "demo-conv-18",
+      "userId": "demo-customer-rahul",
+      "title": "AI image generation prompts",
+      "category": "Creative Work",
+      "hoursAgo": 410,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-07T11:00:00.000Z",
+      "updatedAt": "2026-12-07T12:00:00.000Z"
+    },
+    {
+      "id": "alex-conv-01",
+      "userId": "demo-customer-alex",
+      "title": "Design system token audit",
+      "category": "Creative Work",
+      "hoursAgo": 3,
+      "pinned": true,
+      "archived": false,
+      "createdAt": "2026-12-24T10:00:00.000Z",
+      "updatedAt": "2026-12-24T11:00:00.000Z"
+    },
+    {
+      "id": "alex-conv-02",
+      "userId": "demo-customer-alex",
+      "title": "Figma to React component spec",
+      "category": "AI & Technology",
+      "hoursAgo": 26,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-23T11:00:00.000Z",
+      "updatedAt": "2026-12-23T12:00:00.000Z"
+    },
+    {
+      "id": "alex-conv-03",
+      "userId": "demo-customer-alex",
+      "title": "Onboarding flow microcopy",
+      "category": "Productivity & Business",
+      "hoursAgo": 54,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-22T07:00:00.000Z",
+      "updatedAt": "2026-12-22T08:00:00.000Z"
+    },
+    {
+      "id": "alex-conv-04",
+      "userId": "demo-customer-alex",
+      "title": "TypeScript discriminated unions",
+      "category": "AI & Technology",
+      "hoursAgo": 100,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-20T09:00:00.000Z",
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    {
+      "id": "alex-conv-05",
+      "userId": "demo-customer-alex",
+      "title": "Motion timing curves",
+      "category": "Creative Work",
+      "hoursAgo": 200,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-16T05:00:00.000Z",
+      "updatedAt": "2026-12-16T06:00:00.000Z"
+    },
+    {
+      "id": "sophia-conv-01",
+      "userId": "demo-customer-sophia",
+      "title": "Multi-agent evaluation rubric",
+      "category": "AI & Technology",
+      "hoursAgo": 1,
+      "pinned": true,
+      "archived": false,
+      "createdAt": "2026-12-24T12:00:00.000Z",
+      "updatedAt": "2026-12-24T13:00:00.000Z"
+    },
+    {
+      "id": "sophia-conv-02",
+      "userId": "demo-customer-sophia",
+      "title": "JSON schema enforcement patterns",
+      "category": "AI & Technology",
+      "hoursAgo": 25,
+      "pinned": true,
+      "archived": false,
+      "createdAt": "2026-12-23T12:00:00.000Z",
+      "updatedAt": "2026-12-23T13:00:00.000Z"
+    },
+    {
+      "id": "sophia-conv-03",
+      "userId": "demo-customer-sophia",
+      "title": "Enterprise prompt governance",
+      "category": "Productivity & Business",
+      "hoursAgo": 72,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-21T13:00:00.000Z",
+      "updatedAt": "2026-12-21T14:00:00.000Z"
+    },
+    {
+      "id": "sophia-conv-04",
+      "userId": "demo-customer-sophia",
+      "title": "RAG chunking benchmarks",
+      "category": "AI & Technology",
+      "hoursAgo": 120,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-19T13:00:00.000Z",
+      "updatedAt": "2026-12-19T14:00:00.000Z"
+    },
+    {
+      "id": "sophia-conv-05",
+      "userId": "demo-customer-sophia",
+      "title": "Workshop curriculum outline",
+      "category": "Learning & Education",
+      "hoursAgo": 220,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-15T09:00:00.000Z",
+      "updatedAt": "2026-12-15T10:00:00.000Z"
+    },
+    {
+      "id": "arjun-conv-01",
+      "userId": "demo-customer-arjun",
+      "title": "Data structures revision plan",
+      "category": "Learning & Education",
+      "hoursAgo": 4,
+      "pinned": true,
+      "archived": false,
+      "createdAt": "2026-12-24T09:00:00.000Z",
+      "updatedAt": "2026-12-24T10:00:00.000Z"
+    },
+    {
+      "id": "arjun-conv-02",
+      "userId": "demo-customer-arjun",
+      "title": "First prompt template structure",
+      "category": "AI & Technology",
+      "hoursAgo": 30,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-23T07:00:00.000Z",
+      "updatedAt": "2026-12-23T08:00:00.000Z"
+    },
+    {
+      "id": "arjun-conv-03",
+      "userId": "demo-customer-arjun",
+      "title": "Git rebase vs merge",
+      "category": "AI & Technology",
+      "hoursAgo": 80,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-21T05:00:00.000Z",
+      "updatedAt": "2026-12-21T06:00:00.000Z"
+    },
+    {
+      "id": "arjun-conv-04",
+      "userId": "demo-customer-arjun",
+      "title": "Internship resume bullet polish",
+      "category": "Productivity & Business",
+      "hoursAgo": 190,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-16T15:00:00.000Z",
+      "updatedAt": "2026-12-16T16:00:00.000Z"
+    },
+    {
+      "id": "emma-conv-01",
+      "userId": "demo-customer-emma",
+      "title": "Technical blog editorial calendar",
+      "category": "Productivity & Business",
+      "hoursAgo": 2,
+      "pinned": true,
+      "archived": false,
+      "createdAt": "2026-12-24T11:00:00.000Z",
+      "updatedAt": "2026-12-24T12:00:00.000Z"
+    },
+    {
+      "id": "emma-conv-02",
+      "userId": "demo-customer-emma",
+      "title": "Voice and tone style guide",
+      "category": "Creative Work",
+      "hoursAgo": 27,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-23T10:00:00.000Z",
+      "updatedAt": "2026-12-23T11:00:00.000Z"
+    },
+    {
+      "id": "emma-conv-03",
+      "userId": "demo-customer-emma",
+      "title": "Research brief synthesis",
+      "category": "Learning & Education",
+      "hoursAgo": 68,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-21T17:00:00.000Z",
+      "updatedAt": "2026-12-21T18:00:00.000Z"
+    },
+    {
+      "id": "emma-conv-04",
+      "userId": "demo-customer-emma",
+      "title": "Release notes automation prompt",
+      "category": "AI & Technology",
+      "hoursAgo": 215,
+      "pinned": false,
+      "archived": false,
+      "createdAt": "2026-12-15T14:00:00.000Z",
+      "updatedAt": "2026-12-15T15:00:00.000Z"
+    }
+  ],
+  "messages": [
+    {
+      "id": "demo-conv-01-msg-1",
+      "conversationId": "demo-conv-01",
+      "userId": "demo-customer-rahul",
+      "role": "user",
+      "content": "Outline a clean architecture for an AI SaaS workspace with Next.js and PostgreSQL.",
+      "createdAt": "2026-12-24T11:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-01-msg-2",
+      "conversationId": "demo-conv-01",
+      "userId": "demo-customer-rahul",
+      "role": "assistant",
+      "content": "Start with server-verified session auth, per-tenant ownership guards on every API route, a streaming chat gateway, and a usage metering table tied to subscription entitlements.",
+      "createdAt": "2026-12-24T12:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-02-msg-1",
+      "conversationId": "demo-conv-02",
+      "userId": "demo-customer-rahul",
+      "role": "user",
+      "content": "Create a 4-week GIS and Remote Sensing study plan with Python.",
+      "createdAt": "2026-12-24T08:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-02-msg-2",
+      "conversationId": "demo-conv-02",
+      "userId": "demo-customer-rahul",
+      "role": "assistant",
+      "content": "Week 1: Coordinate systems & GeoPandas. Week 2: Rasterio & NDVI indices. Week 3: Supervised land-use classification. Week 4: Exporting interactive web maps.",
+      "createdAt": "2026-12-24T09:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-03-msg-1",
+      "conversationId": "demo-conv-03",
+      "userId": "demo-customer-rahul",
+      "role": "user",
+      "content": "What makes dark-mode AI product interfaces feel calm instead of cluttered?",
+      "createdAt": "2026-12-24T05:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-03-msg-2",
+      "conversationId": "demo-conv-03",
+      "userId": "demo-customer-rahul",
+      "role": "assistant",
+      "content": "Restrained contrast layers, 1px subtle borders, generous whitespace, and reserving accent color strictly for primary actions and active states.",
+      "createdAt": "2026-12-24T06:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-04-msg-1",
+      "conversationId": "demo-conv-04",
+      "userId": "demo-customer-rahul",
+      "role": "user",
+      "content": "What are the core building blocks of a reliable system prompt?",
+      "createdAt": "2026-12-23T09:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-04-msg-2",
+      "conversationId": "demo-conv-04",
+      "userId": "demo-customer-rahul",
+      "role": "assistant",
+      "content": "Define role and objective, supply structured context, specify explicit output constraints, and include edge-case fallback rules.",
+      "createdAt": "2026-12-23T10:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-05-msg-1",
+      "conversationId": "demo-conv-05",
+      "userId": "demo-customer-rahul",
+      "role": "user",
+      "content": "Compare GeoPandas and Shapely for spatial joins on district polygons.",
+      "createdAt": "2026-12-23T05:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-05-msg-2",
+      "conversationId": "demo-conv-05",
+      "userId": "demo-customer-rahul",
+      "role": "assistant",
+      "content": "Shapely handles single-geometry predicates and operations, while GeoPandas vectorizes spatial joins (`gpd.sjoin`) across entire GeoDataFrames with spatial indexing.",
+      "createdAt": "2026-12-23T06:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-06-msg-1",
+      "conversationId": "demo-conv-06",
+      "userId": "demo-customer-rahul",
+      "role": "user",
+      "content": "Draft a concise one-page lean canvas for an AI study workspace.",
+      "createdAt": "2026-12-23T01:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-06-msg-2",
+      "conversationId": "demo-conv-06",
+      "userId": "demo-customer-rahul",
+      "role": "assistant",
+      "content": "Focus on problem-solution fit, target student segments, free-tier boundaries, and measurable learning retention outcomes.",
+      "createdAt": "2026-12-23T02:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-07-msg-1",
+      "conversationId": "demo-conv-07",
+      "userId": "demo-customer-rahul",
+      "role": "user",
+      "content": "When should I keep a component as a Server Component vs Client Component in Next.js App Router?",
+      "createdAt": "2026-12-22T01:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-07-msg-2",
+      "conversationId": "demo-conv-07",
+      "userId": "demo-customer-rahul",
+      "role": "assistant",
+      "content": "Keep data fetching, session checks, and static shells in Server Components; push `\"use client\"` boundaries down to interactive forms, drawers, and motion controls.",
+      "createdAt": "2026-12-22T02:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-08-msg-1",
+      "conversationId": "demo-conv-08",
+      "userId": "demo-customer-rahul",
+      "role": "user",
+      "content": "Summarize monsoon mechanism and Indian agro-climatic zones for revision.",
+      "createdAt": "2026-12-21T07:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-08-msg-2",
+      "conversationId": "demo-conv-08",
+      "userId": "demo-customer-rahul",
+      "role": "assistant",
+      "content": "Focus on differential heating, ITCZ shift, Somali jet stream, and the 15 Planning Commission agro-climatic regions.",
+      "createdAt": "2026-12-21T08:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-09-msg-1",
+      "conversationId": "demo-conv-09",
+      "userId": "demo-customer-rahul",
+      "role": "user",
+      "content": "Outline a 3-phase beta launch checklist for a developer tool.",
+      "createdAt": "2026-12-20T13:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-09-msg-2",
+      "conversationId": "demo-conv-09",
+      "userId": "demo-customer-rahul",
+      "role": "assistant",
+      "content": "Phase 1: Private cohort validation. Phase 2: Documentation, onboarding, and telemetry check. Phase 3: Public waitlist rollout.",
+      "createdAt": "2026-12-20T14:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-10-msg-1",
+      "conversationId": "demo-conv-10",
+      "userId": "demo-customer-rahul",
+      "role": "user",
+      "content": "Suggest minimal color system principles for an obsidian and chartreuse brand.",
+      "createdAt": "2026-12-19T21:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-10-msg-2",
+      "conversationId": "demo-conv-10",
+      "userId": "demo-customer-rahul",
+      "role": "assistant",
+      "content": "Keep 85%+ of surfaces in neutral obsidian/slate, use warm off-white for body copy, and reserve chartreuse for primary CTAs and active indicators.",
+      "createdAt": "2026-12-19T22:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-11-msg-1",
+      "conversationId": "demo-conv-11",
+      "userId": "demo-customer-rahul",
+      "role": "user",
+      "content": "How should I index a multi-tenant conversations table queried by user_id and updated_at?",
+      "createdAt": "2026-12-19T01:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-11-msg-2",
+      "conversationId": "demo-conv-11",
+      "userId": "demo-customer-rahul",
+      "role": "assistant",
+      "content": "Create a composite B-tree index on `(user_id, updated_at DESC)` to serve per-user timeline queries with an index-only or fast range scan.",
+      "createdAt": "2026-12-19T02:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-12-msg-1",
+      "conversationId": "demo-conv-12",
+      "userId": "demo-customer-rahul",
+      "role": "user",
+      "content": "Design a daily active-recall and mock-test review loop.",
+      "createdAt": "2026-12-18T07:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-12-msg-2",
+      "conversationId": "demo-conv-12",
+      "userId": "demo-customer-rahul",
+      "role": "assistant",
+      "content": "Pair 90-minute focused topic blocks with an evening error log so weak subtopics surface automatically in the next day's revision.",
+      "createdAt": "2026-12-18T08:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-13-msg-1",
+      "conversationId": "demo-conv-13",
+      "userId": "demo-customer-rahul",
+      "role": "user",
+      "content": "What guardrails prevent an assistant widget from fabricating product capabilities?",
+      "createdAt": "2026-12-15T19:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-13-msg-2",
+      "conversationId": "demo-conv-13",
+      "userId": "demo-customer-rahul",
+      "role": "assistant",
+      "content": "Ground responses in a strict curated knowledge base, return explicit fallback disclaimers for unconfigured integrations, and test refusals in E2E suites.",
+      "createdAt": "2026-12-15T20:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-14-msg-1",
+      "conversationId": "demo-conv-14",
+      "userId": "demo-customer-rahul",
+      "role": "user",
+      "content": "List ethical developer-education campaign ideas for an AI workspace.",
+      "createdAt": "2026-12-14T13:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-14-msg-2",
+      "conversationId": "demo-conv-14",
+      "userId": "demo-customer-rahul",
+      "role": "assistant",
+      "content": "Publish interactive prompt tear-downs, reproducible workflow templates, and side-by-side before/after prompt comparisons.",
+      "createdAt": "2026-12-14T14:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-15-msg-1",
+      "conversationId": "demo-conv-15",
+      "userId": "demo-customer-rahul",
+      "role": "user",
+      "content": "Polish a concise project status update email for stakeholders.",
+      "createdAt": "2026-12-12T21:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-15-msg-2",
+      "conversationId": "demo-conv-15",
+      "userId": "demo-customer-rahul",
+      "role": "assistant",
+      "content": "Lead with the milestone verdict, list 3 concrete shipped items, call out any blocker with an owner, and state the next review date.",
+      "createdAt": "2026-12-12T22:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-16-msg-1",
+      "conversationId": "demo-conv-16",
+      "userId": "demo-customer-rahul",
+      "role": "user",
+      "content": "How can I make a chat sidebar feel responsive on both desktop and mobile?",
+      "createdAt": "2026-12-11T05:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-16-msg-2",
+      "conversationId": "demo-conv-16",
+      "userId": "demo-customer-rahul",
+      "role": "assistant",
+      "content": "Use a collapsible fixed rail on desktop with `localStorage` persistence and a clean slide-over drawer on mobile.",
+      "createdAt": "2026-12-11T06:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-17-msg-1",
+      "conversationId": "demo-conv-17",
+      "userId": "demo-customer-rahul",
+      "role": "user",
+      "content": "What makes a geometric monogram legible at 16px favicon size?",
+      "createdAt": "2026-12-09T13:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-17-msg-2",
+      "conversationId": "demo-conv-17",
+      "userId": "demo-customer-rahul",
+      "role": "assistant",
+      "content": "Limit strokes to 2–3 bold geometric primitives, avoid hairlines, and test contrast on both dark and light browser tabs.",
+      "createdAt": "2026-12-09T14:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-18-msg-1",
+      "conversationId": "demo-conv-18",
+      "userId": "demo-customer-rahul",
+      "role": "user",
+      "content": "Structure a reusable template for clean architectural product renders.",
+      "createdAt": "2026-12-07T11:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "demo-conv-18-msg-2",
+      "conversationId": "demo-conv-18",
+      "userId": "demo-customer-rahul",
+      "role": "assistant",
+      "content": "Specify subject, material finish, lighting direction, camera focal length, and negative constraints in separate labeled lines.",
+      "createdAt": "2026-12-07T12:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "alex-conv-01-msg-1",
+      "conversationId": "alex-conv-01",
+      "userId": "demo-customer-alex",
+      "role": "user",
+      "content": "Audit semantic color tokens for dark and light surface parity.",
+      "createdAt": "2026-12-24T10:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "alex-conv-01-msg-2",
+      "conversationId": "alex-conv-01",
+      "userId": "demo-customer-alex",
+      "role": "assistant",
+      "content": "Map every glass surface, border, and focus ring to CSS custom properties so theme switches stay atomic.",
+      "createdAt": "2026-12-24T11:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "alex-conv-02-msg-1",
+      "conversationId": "alex-conv-02",
+      "userId": "demo-customer-alex",
+      "role": "user",
+      "content": "Convert a card layout spec into accessible Tailwind primitives.",
+      "createdAt": "2026-12-23T11:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "alex-conv-02-msg-2",
+      "conversationId": "alex-conv-02",
+      "userId": "demo-customer-alex",
+      "role": "assistant",
+      "content": "Use semantic landmarks, `min-w-0` flex children, and explicit keyboard focus-visible rings.",
+      "createdAt": "2026-12-23T12:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "alex-conv-03-msg-1",
+      "conversationId": "alex-conv-03",
+      "userId": "demo-customer-alex",
+      "role": "user",
+      "content": "Write concise empty-state copy for a workspace dashboard.",
+      "createdAt": "2026-12-22T07:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "alex-conv-03-msg-2",
+      "conversationId": "alex-conv-03",
+      "userId": "demo-customer-alex",
+      "role": "assistant",
+      "content": "Keep headings under 7 words and pair each action card with a concrete verb.",
+      "createdAt": "2026-12-22T08:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "alex-conv-04-msg-1",
+      "conversationId": "alex-conv-04",
+      "userId": "demo-customer-alex",
+      "role": "user",
+      "content": "Model API error states cleanly without `any`.",
+      "createdAt": "2026-12-20T09:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "alex-conv-04-msg-2",
+      "conversationId": "alex-conv-04",
+      "userId": "demo-customer-alex",
+      "role": "assistant",
+      "content": "Use tagged `{ ok: true; data: T } | { ok: false; code: ErrorCode; error: string }` unions.",
+      "createdAt": "2026-12-20T10:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "alex-conv-05-msg-1",
+      "conversationId": "alex-conv-05",
+      "userId": "demo-customer-alex",
+      "role": "user",
+      "content": "Choose snappy easing curves for modal transitions.",
+      "createdAt": "2026-12-16T05:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "alex-conv-05-msg-2",
+      "conversationId": "alex-conv-05",
+      "userId": "demo-customer-alex",
+      "role": "assistant",
+      "content": "Pair a 180–220ms `cubic-bezier(0.22, 1, 0.36, 1)` entrance with a crisp 140ms exit.",
+      "createdAt": "2026-12-16T06:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "sophia-conv-01-msg-1",
+      "conversationId": "sophia-conv-01",
+      "userId": "demo-customer-sophia",
+      "role": "user",
+      "content": "Design a scoring rubric for prompt faithfulness and format compliance.",
+      "createdAt": "2026-12-24T12:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "sophia-conv-01-msg-2",
+      "conversationId": "sophia-conv-01",
+      "userId": "demo-customer-sophia",
+      "role": "assistant",
+      "content": "Score groundedness, constraint adherence, and edge-case refusal independently on a 0–2 scale.",
+      "createdAt": "2026-12-24T13:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "sophia-conv-02-msg-1",
+      "conversationId": "sophia-conv-02",
+      "userId": "demo-customer-sophia",
+      "role": "user",
+      "content": "Reduce malformed structured outputs in extraction pipelines.",
+      "createdAt": "2026-12-23T12:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "sophia-conv-02-msg-2",
+      "conversationId": "sophia-conv-02",
+      "userId": "demo-customer-sophia",
+      "role": "assistant",
+      "content": "Provide strict field enums, explicit nullability rules, and one canonical few-shot example.",
+      "createdAt": "2026-12-23T13:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "sophia-conv-03-msg-1",
+      "conversationId": "sophia-conv-03",
+      "userId": "demo-customer-sophia",
+      "role": "user",
+      "content": "How should teams version and review shared prompt templates?",
+      "createdAt": "2026-12-21T13:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "sophia-conv-03-msg-2",
+      "conversationId": "sophia-conv-03",
+      "userId": "demo-customer-sophia",
+      "role": "assistant",
+      "content": "Track semantic versions, run regression fixtures on every diff, and require owner sign-off.",
+      "createdAt": "2026-12-21T14:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "sophia-conv-04-msg-1",
+      "conversationId": "sophia-conv-04",
+      "userId": "demo-customer-sophia",
+      "role": "user",
+      "content": "Compare semantic vs heading-aware markdown chunking.",
+      "createdAt": "2026-12-19T13:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "sophia-conv-04-msg-2",
+      "conversationId": "sophia-conv-04",
+      "userId": "demo-customer-sophia",
+      "role": "assistant",
+      "content": "Heading-aware chunking preserves section context and improves citation precision on technical docs.",
+      "createdAt": "2026-12-19T14:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "sophia-conv-05-msg-1",
+      "conversationId": "sophia-conv-05",
+      "userId": "demo-customer-sophia",
+      "role": "user",
+      "content": "Structure a 90-minute Master Creator prompt architecture lab.",
+      "createdAt": "2026-12-15T09:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "sophia-conv-05-msg-2",
+      "conversationId": "sophia-conv-05",
+      "userId": "demo-customer-sophia",
+      "role": "assistant",
+      "content": "Spend 20m on failure modes, 45m on live rubric iteration, and 25m on regression testing.",
+      "createdAt": "2026-12-15T10:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "arjun-conv-01-msg-1",
+      "conversationId": "arjun-conv-01",
+      "userId": "demo-customer-arjun",
+      "role": "user",
+      "content": "Plan a 2-week graph algorithms and dynamic programming sprint.",
+      "createdAt": "2026-12-24T09:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "arjun-conv-01-msg-2",
+      "conversationId": "arjun-conv-01",
+      "userId": "demo-customer-arjun",
+      "role": "assistant",
+      "content": "Alternate BFS/DFS/Dijkstra drills with state-transition table exercises for DP.",
+      "createdAt": "2026-12-24T10:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "arjun-conv-02-msg-1",
+      "conversationId": "arjun-conv-02",
+      "userId": "demo-customer-arjun",
+      "role": "user",
+      "content": "How do I turn a vague coding question into a clear prompt?",
+      "createdAt": "2026-12-23T07:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "arjun-conv-02-msg-2",
+      "conversationId": "arjun-conv-02",
+      "userId": "demo-customer-arjun",
+      "role": "assistant",
+      "content": "State language, runtime constraints, expected input/output types, and ask for edge cases.",
+      "createdAt": "2026-12-23T08:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "arjun-conv-03-msg-1",
+      "conversationId": "arjun-conv-03",
+      "userId": "demo-customer-arjun",
+      "role": "user",
+      "content": "When should a student project use merge vs interactive rebase?",
+      "createdAt": "2026-12-21T05:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "arjun-conv-03-msg-2",
+      "conversationId": "arjun-conv-03",
+      "userId": "demo-customer-arjun",
+      "role": "assistant",
+      "content": "Use merge for shared branches and rebase locally to clean up personal feature commits.",
+      "createdAt": "2026-12-21T06:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "arjun-conv-04-msg-1",
+      "conversationId": "arjun-conv-04",
+      "userId": "demo-customer-arjun",
+      "role": "user",
+      "content": "Rewrite project bullets to highlight measurable impact.",
+      "createdAt": "2026-12-16T15:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "arjun-conv-04-msg-2",
+      "conversationId": "arjun-conv-04",
+      "userId": "demo-customer-arjun",
+      "role": "assistant",
+      "content": "Lead with an action verb, specify the stack, and quantify latency, coverage, or usability gains.",
+      "createdAt": "2026-12-16T16:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "emma-conv-01-msg-1",
+      "conversationId": "emma-conv-01",
+      "userId": "demo-customer-emma",
+      "role": "user",
+      "content": "Organize a 4-week editorial calendar for AI workflow guides.",
+      "createdAt": "2026-12-24T11:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "emma-conv-01-msg-2",
+      "conversationId": "emma-conv-01",
+      "userId": "demo-customer-emma",
+      "role": "assistant",
+      "content": "Pair one deep architecture walkthrough per week with a companion prompt checklist.",
+      "createdAt": "2026-12-24T12:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "emma-conv-02-msg-1",
+      "conversationId": "emma-conv-02",
+      "userId": "demo-customer-emma",
+      "role": "user",
+      "content": "Define a crisp, non-hyped editorial tone for developer docs.",
+      "createdAt": "2026-12-23T10:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "emma-conv-02-msg-2",
+      "conversationId": "emma-conv-02",
+      "userId": "demo-customer-emma",
+      "role": "assistant",
+      "content": "Prefer active verbs, concrete numbers, and honest capability boundaries over buzzwords.",
+      "createdAt": "2026-12-23T11:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "emma-conv-03-msg-1",
+      "conversationId": "emma-conv-03",
+      "userId": "demo-customer-emma",
+      "role": "user",
+      "content": "Summarize 3 user interview transcripts into top product themes.",
+      "createdAt": "2026-12-21T17:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "emma-conv-03-msg-2",
+      "conversationId": "emma-conv-03",
+      "userId": "demo-customer-emma",
+      "role": "assistant",
+      "content": "Cluster recurring friction points, quote verbatim evidence, and rank by frequency.",
+      "createdAt": "2026-12-21T18:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "emma-conv-04-msg-1",
+      "conversationId": "emma-conv-04",
+      "userId": "demo-customer-emma",
+      "role": "user",
+      "content": "Draft a prompt that groups PR titles into user-facing changelog sections.",
+      "createdAt": "2026-12-15T14:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    },
+    {
+      "id": "emma-conv-04-msg-2",
+      "conversationId": "emma-conv-04",
+      "userId": "demo-customer-emma",
+      "role": "assistant",
+      "content": "Map commits into Added, Improved, and Fixed buckets while omitting internal refactors.",
+      "createdAt": "2026-12-15T15:00:00.000Z",
+      "status": "complete",
+      "modelId": "nexora-adaptive"
+    }
+  ],
+  "usage": [
+    {
+      "userId": "demo-customer-rahul",
+      "monthlyAllowance": 10000,
+      "averageDailyUsage": 350,
+      "dailyHistory": [
+        {
+          "dayLabel": "Day 1",
+          "creditsUsed": 310,
+          "promptsSubmitted": 11
+        },
+        {
+          "dayLabel": "Day 2",
+          "creditsUsed": 390,
+          "promptsSubmitted": 14
+        },
+        {
+          "dayLabel": "Day 3",
+          "creditsUsed": 280,
+          "promptsSubmitted": 10
+        },
+        {
+          "dayLabel": "Day 4",
+          "creditsUsed": 420,
+          "promptsSubmitted": 15
+        },
+        {
+          "dayLabel": "Day 5",
+          "creditsUsed": 360,
+          "promptsSubmitted": 12
+        },
+        {
+          "dayLabel": "Day 6",
+          "creditsUsed": 340,
+          "promptsSubmitted": 12
+        },
+        {
+          "dayLabel": "Today",
+          "creditsUsed": 350,
+          "promptsSubmitted": 12
+        }
+      ],
+      "modelDistribution": [
+        {
+          "modelId": "nexora-adaptive",
+          "label": "NEXORA Adaptive",
+          "creditsUsed": 1840,
+          "percentage": 75.1
+        },
+        {
+          "modelId": "prompt-coach",
+          "label": "Prompt Coach",
+          "creditsUsed": 610,
+          "percentage": 24.9
+        }
+      ]
+    },
+    {
+      "userId": "demo-customer-alex",
+      "monthlyAllowance": 25000,
+      "averageDailyUsage": 689,
+      "dailyHistory": [
+        {
+          "dayLabel": "Day 1",
+          "creditsUsed": 640,
+          "promptsSubmitted": 18
+        },
+        {
+          "dayLabel": "Day 2",
+          "creditsUsed": 710,
+          "promptsSubmitted": 21
+        },
+        {
+          "dayLabel": "Day 3",
+          "creditsUsed": 620,
+          "promptsSubmitted": 17
+        },
+        {
+          "dayLabel": "Day 4",
+          "creditsUsed": 750,
+          "promptsSubmitted": 24
+        },
+        {
+          "dayLabel": "Day 5",
+          "creditsUsed": 690,
+          "promptsSubmitted": 20
+        },
+        {
+          "dayLabel": "Day 6",
+          "creditsUsed": 680,
+          "promptsSubmitted": 19
+        },
+        {
+          "dayLabel": "Today",
+          "creditsUsed": 730,
+          "promptsSubmitted": 22
+        }
+      ],
+      "modelDistribution": [
+        {
+          "modelId": "nexora-adaptive",
+          "label": "NEXORA Adaptive",
+          "creditsUsed": 3420,
+          "percentage": 71
+        },
+        {
+          "modelId": "prompt-coach",
+          "label": "Prompt Coach",
+          "creditsUsed": 1400,
+          "percentage": 29
+        }
+      ]
+    },
+    {
+      "userId": "demo-customer-sophia",
+      "monthlyAllowance": 50000,
+      "averageDailyUsage": 2029,
+      "dailyHistory": [
+        {
+          "dayLabel": "Day 1",
+          "creditsUsed": 1950,
+          "promptsSubmitted": 42
+        },
+        {
+          "dayLabel": "Day 2",
+          "creditsUsed": 2100,
+          "promptsSubmitted": 48
+        },
+        {
+          "dayLabel": "Day 3",
+          "creditsUsed": 1880,
+          "promptsSubmitted": 40
+        },
+        {
+          "dayLabel": "Day 4",
+          "creditsUsed": 2240,
+          "promptsSubmitted": 52
+        },
+        {
+          "dayLabel": "Day 5",
+          "creditsUsed": 1990,
+          "promptsSubmitted": 45
+        },
+        {
+          "dayLabel": "Day 6",
+          "creditsUsed": 2010,
+          "promptsSubmitted": 46
+        },
+        {
+          "dayLabel": "Today",
+          "creditsUsed": 2030,
+          "promptsSubmitted": 47
+        }
+      ],
+      "modelDistribution": [
+        {
+          "modelId": "nexora-adaptive",
+          "label": "NEXORA Adaptive",
+          "creditsUsed": 10200,
+          "percentage": 71.8
+        },
+        {
+          "modelId": "prompt-coach",
+          "label": "Prompt Coach",
+          "creditsUsed": 4000,
+          "percentage": 28.2
+        }
+      ]
+    },
+    {
+      "userId": "demo-customer-arjun",
+      "monthlyAllowance": 10000,
+      "averageDailyUsage": 169,
+      "dailyHistory": [
+        {
+          "dayLabel": "Day 1",
+          "creditsUsed": 140,
+          "promptsSubmitted": 5
+        },
+        {
+          "dayLabel": "Day 2",
+          "creditsUsed": 180,
+          "promptsSubmitted": 7
+        },
+        {
+          "dayLabel": "Day 3",
+          "creditsUsed": 120,
+          "promptsSubmitted": 4
+        },
+        {
+          "dayLabel": "Day 4",
+          "creditsUsed": 210,
+          "promptsSubmitted": 8
+        },
+        {
+          "dayLabel": "Day 5",
+          "creditsUsed": 170,
+          "promptsSubmitted": 6
+        },
+        {
+          "dayLabel": "Day 6",
+          "creditsUsed": 160,
+          "promptsSubmitted": 6
+        },
+        {
+          "dayLabel": "Today",
+          "creditsUsed": 200,
+          "promptsSubmitted": 7
+        }
+      ],
+      "modelDistribution": [
+        {
+          "modelId": "nexora-adaptive",
+          "label": "NEXORA Adaptive",
+          "creditsUsed": 920,
+          "percentage": 78
+        },
+        {
+          "modelId": "prompt-coach",
+          "label": "Prompt Coach",
+          "creditsUsed": 260,
+          "percentage": 22
+        }
+      ]
+    },
+    {
+      "userId": "demo-customer-emma",
+      "monthlyAllowance": 25000,
+      "averageDailyUsage": 991,
+      "dailyHistory": [
+        {
+          "dayLabel": "Day 1",
+          "creditsUsed": 920,
+          "promptsSubmitted": 26
+        },
+        {
+          "dayLabel": "Day 2",
+          "creditsUsed": 1040,
+          "promptsSubmitted": 31
+        },
+        {
+          "dayLabel": "Day 3",
+          "creditsUsed": 890,
+          "promptsSubmitted": 24
+        },
+        {
+          "dayLabel": "Day 4",
+          "creditsUsed": 1120,
+          "promptsSubmitted": 33
+        },
+        {
+          "dayLabel": "Day 5",
+          "creditsUsed": 980,
+          "promptsSubmitted": 28
+        },
+        {
+          "dayLabel": "Day 6",
+          "creditsUsed": 960,
+          "promptsSubmitted": 27
+        },
+        {
+          "dayLabel": "Today",
+          "creditsUsed": 1030,
+          "promptsSubmitted": 30
+        }
+      ],
+      "modelDistribution": [
+        {
+          "modelId": "nexora-adaptive",
+          "label": "NEXORA Adaptive",
+          "creditsUsed": 4940,
+          "percentage": 71.2
+        },
+        {
+          "modelId": "prompt-coach",
+          "label": "Prompt Coach",
+          "creditsUsed": 2000,
+          "percentage": 28.8
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "proj-nexora-workspace",
+      "userId": "demo-customer-rahul",
+      "name": "NEXORA AI Workspace",
+      "description": "Structured prompt workflows and scoped memory architecture exploration.",
+      "category": "AI & Technology",
+      "createdAt": "2026-10-02T10:00:00.000Z",
+      "updatedAt": "2026-12-23T15:30:00.000Z",
+      "status": "Active",
+      "progress": 78,
+      "conversationIds": [
+        "demo-conv-01",
+        "demo-conv-07"
+      ]
+    },
+    {
+      "id": "proj-personal-learning",
+      "userId": "demo-customer-rahul",
+      "name": "Personal Learning Assistant",
+      "description": "Active-recall study templates for geography and competitive exam prep.",
+      "category": "Learning & Education",
+      "createdAt": "2026-10-18T11:20:00.000Z",
+      "updatedAt": "2026-12-22T09:15:00.000Z",
+      "status": "In Progress",
+      "progress": 64,
+      "conversationIds": [
+        "demo-conv-08",
+        "demo-conv-12"
+      ]
+    },
+    {
+      "id": "proj-ai-saas-landing",
+      "userId": "demo-customer-rahul",
+      "name": "AI SaaS Landing Page",
+      "description": "Dark obsidian & chartreuse design system exploration and launch copy.",
+      "category": "Creative Work",
+      "createdAt": "2026-11-05T14:40:00.000Z",
+      "updatedAt": "2026-12-21T18:05:00.000Z",
+      "status": "Completed",
+      "progress": 100,
+      "conversationIds": [
+        "demo-conv-03",
+        "demo-conv-10"
+      ]
+    },
+    {
+      "id": "proj-prompt-collection",
+      "userId": "demo-customer-rahul",
+      "name": "Prompt Engineering Collection",
+      "description": "Curated reusable system prompts, critique rubrics, and output specs.",
+      "category": "AI & Technology",
+      "createdAt": "2026-11-19T08:50:00.000Z",
+      "updatedAt": "2026-12-20T12:10:00.000Z",
+      "status": "Active",
+      "progress": 82,
+      "conversationIds": [
+        "demo-conv-04",
+        "demo-conv-18"
+      ]
+    },
+    {
+      "id": "proj-geospatial-assistant",
+      "userId": "demo-customer-rahul",
+      "name": "Geospatial Research Assistant",
+      "description": "Python GeoPandas, Rasterio NDVI pipelines, and land-use classification.",
+      "category": "Learning & Education",
+      "createdAt": "2026-12-01T07:30:00.000Z",
+      "updatedAt": "2026-12-24T08:45:00.000Z",
+      "status": "In Progress",
+      "progress": 55,
+      "conversationIds": [
+        "demo-conv-02",
+        "demo-conv-05"
+      ]
+    },
+    {
+      "id": "proj-alex-tokens",
+      "userId": "demo-customer-alex",
+      "name": "Adaptive Token System",
+      "description": "Cross-theme design tokens for glass surfaces and motion curves.",
+      "category": "Creative Work",
+      "createdAt": "2026-09-12T10:00:00.000Z",
+      "updatedAt": "2026-12-24T10:00:00.000Z",
+      "status": "Active",
+      "progress": 86,
+      "conversationIds": [
+        "alex-conv-01",
+        "alex-conv-05"
+      ]
+    },
+    {
+      "id": "proj-alex-ui-kit",
+      "userId": "demo-customer-alex",
+      "name": "Component Spec Kit",
+      "description": "Accessible React primitives and discriminated union contracts.",
+      "category": "AI & Technology",
+      "createdAt": "2026-10-15T09:00:00.000Z",
+      "updatedAt": "2026-12-23T11:30:00.000Z",
+      "status": "In Progress",
+      "progress": 70,
+      "conversationIds": [
+        "alex-conv-02",
+        "alex-conv-04"
+      ]
+    },
+    {
+      "id": "proj-alex-onboarding",
+      "userId": "demo-customer-alex",
+      "name": "Workspace Onboarding Copy",
+      "description": "Crisp empty-state microcopy for product builders.",
+      "category": "Productivity & Business",
+      "createdAt": "2026-11-20T13:00:00.000Z",
+      "updatedAt": "2026-12-21T16:00:00.000Z",
+      "status": "Completed",
+      "progress": 100,
+      "conversationIds": [
+        "alex-conv-03"
+      ]
+    },
+    {
+      "id": "proj-sophia-evals",
+      "userId": "demo-customer-sophia",
+      "name": "Eval Rubric Engine",
+      "description": "Multi-axis scoring suites for groundedness and schema compliance.",
+      "category": "AI & Technology",
+      "createdAt": "2026-08-01T08:30:00.000Z",
+      "updatedAt": "2026-12-24T13:00:00.000Z",
+      "status": "Active",
+      "progress": 92,
+      "conversationIds": [
+        "sophia-conv-01",
+        "sophia-conv-02"
+      ]
+    },
+    {
+      "id": "proj-sophia-rag",
+      "userId": "demo-customer-sophia",
+      "name": "Markdown RAG Pipeline",
+      "description": "Heading-aware document chunking and citation accuracy benchmarks.",
+      "category": "AI & Technology",
+      "createdAt": "2026-09-28T14:00:00.000Z",
+      "updatedAt": "2026-12-22T12:00:00.000Z",
+      "status": "Active",
+      "progress": 84,
+      "conversationIds": [
+        "sophia-conv-04"
+      ]
+    },
+    {
+      "id": "proj-sophia-gov",
+      "userId": "demo-customer-sophia",
+      "name": "Prompt Governance Playbook",
+      "description": "Team versioning, diff reviews, and regression fixtures.",
+      "category": "Productivity & Business",
+      "createdAt": "2026-11-04T10:15:00.000Z",
+      "updatedAt": "2026-12-20T09:00:00.000Z",
+      "status": "Completed",
+      "progress": 100,
+      "conversationIds": [
+        "sophia-conv-03",
+        "sophia-conv-05"
+      ]
+    },
+    {
+      "id": "proj-arjun-dsa",
+      "userId": "demo-customer-arjun",
+      "name": "Algorithms Sprint Tracker",
+      "description": "Graph traversal and dynamic programming practice notes.",
+      "category": "Learning & Education",
+      "createdAt": "2026-11-10T10:00:00.000Z",
+      "updatedAt": "2026-12-24T09:30:00.000Z",
+      "status": "In Progress",
+      "progress": 48,
+      "conversationIds": [
+        "arjun-conv-01"
+      ]
+    },
+    {
+      "id": "proj-arjun-career",
+      "userId": "demo-customer-arjun",
+      "name": "Engineering Portfolio Prep",
+      "description": "Resume impact bullets and clean Git workflow notes.",
+      "category": "Productivity & Business",
+      "createdAt": "2026-12-02T15:00:00.000Z",
+      "updatedAt": "2026-12-22T14:00:00.000Z",
+      "status": "Active",
+      "progress": 60,
+      "conversationIds": [
+        "arjun-conv-03",
+        "arjun-conv-04"
+      ]
+    },
+    {
+      "id": "proj-emma-editorial",
+      "userId": "demo-customer-emma",
+      "name": "Developer Editorial Hub",
+      "description": "Monthly AI workflow guides and editorial calendars.",
+      "category": "Productivity & Business",
+      "createdAt": "2026-09-05T11:00:00.000Z",
+      "updatedAt": "2026-12-24T12:00:00.000Z",
+      "status": "Active",
+      "progress": 88,
+      "conversationIds": [
+        "emma-conv-01",
+        "emma-conv-04"
+      ]
+    },
+    {
+      "id": "proj-emma-style",
+      "userId": "demo-customer-emma",
+      "name": "NEXORA Tone Guide",
+      "description": "Clear, hype-free documentation voice standards.",
+      "category": "Creative Work",
+      "createdAt": "2026-10-22T09:30:00.000Z",
+      "updatedAt": "2026-12-23T10:00:00.000Z",
+      "status": "Completed",
+      "progress": 100,
+      "conversationIds": [
+        "emma-conv-02"
+      ]
+    },
+    {
+      "id": "proj-emma-research",
+      "userId": "demo-customer-emma",
+      "name": "Customer Research Synthesis",
+      "description": "Thematic clustering from user interview transcripts.",
+      "category": "Learning & Education",
+      "createdAt": "2026-11-18T16:00:00.000Z",
+      "updatedAt": "2026-12-21T17:15:00.000Z",
+      "status": "In Progress",
+      "progress": 65,
+      "conversationIds": [
+        "emma-conv-03"
+      ]
+    }
+  ],
+  "learning": [
+    {
+      "userId": "demo-customer-rahul",
+      "totalLearningHours": 18.5,
+      "currentStreakDays": 5,
+      "courses": [
+        {
+          "id": "course-pe-fundamentals",
+          "title": "Prompt Engineering Fundamentals",
+          "instructorPlaceholder": "NEXORA Curriculum Team (Preview)",
+          "completedLessons": 5,
+          "totalLessons": 8,
+          "lastAccessedAt": "2026-12-24T09:15:00.000Z",
+          "status": "In Progress"
+        },
+        {
+          "id": "course-ai-productivity",
+          "title": "AI Productivity Masterclass",
+          "instructorPlaceholder": "NEXORA Curriculum Team (Preview)",
+          "completedLessons": 4,
+          "totalLessons": 8,
+          "lastAccessedAt": "2026-12-23T16:40:00.000Z",
+          "status": "In Progress"
+        },
+        {
+          "id": "course-workflow-design",
+          "title": "Advanced AI Workflow Design",
+          "instructorPlaceholder": "NEXORA Curriculum Team (Preview)",
+          "completedLessons": 3,
+          "totalLessons": 8,
+          "lastAccessedAt": "2026-12-22T11:20:00.000Z",
+          "status": "Active"
+        }
+      ]
+    },
+    {
+      "userId": "demo-customer-alex",
+      "totalLearningHours": 24,
+      "currentStreakDays": 9,
+      "courses": [
+        {
+          "id": "course-alex-systems",
+          "title": "AI Interface Systems",
+          "instructorPlaceholder": "NEXORA Curriculum Team (Preview)",
+          "completedLessons": 7,
+          "totalLessons": 8,
+          "lastAccessedAt": "2026-12-24T10:30:00.000Z",
+          "status": "In Progress"
+        },
+        {
+          "id": "course-alex-workflows",
+          "title": "Advanced AI Workflow Design",
+          "instructorPlaceholder": "NEXORA Curriculum Team (Preview)",
+          "completedLessons": 6,
+          "totalLessons": 8,
+          "lastAccessedAt": "2026-12-23T14:00:00.000Z",
+          "status": "In Progress"
+        }
+      ]
+    },
+    {
+      "userId": "demo-customer-sophia",
+      "totalLearningHours": 46.5,
+      "currentStreakDays": 14,
+      "courses": [
+        {
+          "id": "course-sophia-evals",
+          "title": "Evaluation & Prompt Governance",
+          "instructorPlaceholder": "NEXORA Curriculum Team (Preview)",
+          "completedLessons": 8,
+          "totalLessons": 8,
+          "lastAccessedAt": "2026-12-24T12:15:00.000Z",
+          "status": "Completed"
+        },
+        {
+          "id": "course-sophia-rag",
+          "title": "Structured Retrieval Architectures",
+          "instructorPlaceholder": "NEXORA Curriculum Team (Preview)",
+          "completedLessons": 7,
+          "totalLessons": 8,
+          "lastAccessedAt": "2026-12-23T15:00:00.000Z",
+          "status": "In Progress"
+        },
+        {
+          "id": "course-sophia-agents",
+          "title": "Multi-Step Agent Patterns",
+          "instructorPlaceholder": "NEXORA Curriculum Team (Preview)",
+          "completedLessons": 6,
+          "totalLessons": 8,
+          "lastAccessedAt": "2026-12-22T09:00:00.000Z",
+          "status": "Active"
+        }
+      ]
+    },
+    {
+      "userId": "demo-customer-arjun",
+      "totalLearningHours": 6.5,
+      "currentStreakDays": 2,
+      "courses": [
+        {
+          "id": "course-arjun-basics",
+          "title": "Prompt Engineering Fundamentals",
+          "instructorPlaceholder": "NEXORA Curriculum Team (Preview)",
+          "completedLessons": 3,
+          "totalLessons": 8,
+          "lastAccessedAt": "2026-12-24T08:00:00.000Z",
+          "status": "In Progress"
+        },
+        {
+          "id": "course-arjun-study",
+          "title": "AI Study & Recall Systems",
+          "instructorPlaceholder": "NEXORA Curriculum Team (Preview)",
+          "completedLessons": 2,
+          "totalLessons": 8,
+          "lastAccessedAt": "2026-12-21T19:00:00.000Z",
+          "status": "Active"
+        }
+      ]
+    },
+    {
+      "userId": "demo-customer-emma",
+      "totalLearningHours": 29,
+      "currentStreakDays": 7,
+      "courses": [
+        {
+          "id": "course-emma-docs",
+          "title": "Technical Writing with AI",
+          "instructorPlaceholder": "NEXORA Curriculum Team (Preview)",
+          "completedLessons": 8,
+          "totalLessons": 8,
+          "lastAccessedAt": "2026-12-24T11:00:00.000Z",
+          "status": "Completed"
+        },
+        {
+          "id": "course-emma-research",
+          "title": "Research Synthesis Workflows",
+          "instructorPlaceholder": "NEXORA Curriculum Team (Preview)",
+          "completedLessons": 5,
+          "totalLessons": 8,
+          "lastAccessedAt": "2026-12-23T13:30:00.000Z",
+          "status": "In Progress"
+        }
+      ]
+    }
+  ],
+  "achievements": [
+    {
+      "id": "ach-first-conv",
+      "userId": "demo-customer-rahul",
+      "title": "First Conversation",
+      "description": "Started your first AI chat inside NEXORA Workspace.",
+      "unlockedAt": "2026-08-14T10:15:00.000Z",
+      "icon": "message-circle-more",
+      "completed": true
+    },
+    {
+      "id": "ach-prompt-explorer",
+      "userId": "demo-customer-rahul",
+      "title": "Prompt Explorer",
+      "description": "Submitted over 50 structured prompts across chat & playground.",
+      "unlockedAt": "2026-10-09T14:20:00.000Z",
+      "icon": "sparkles",
+      "completed": true
+    },
+    {
+      "id": "ach-10-convs",
+      "userId": "demo-customer-rahul",
+      "title": "10 Conversations Completed",
+      "description": "Built a multi-topic knowledge history across 10+ threads.",
+      "unlockedAt": "2026-11-18T17:05:00.000Z",
+      "icon": "check",
+      "completed": true
+    },
+    {
+      "id": "ach-streak-5",
+      "userId": "demo-customer-rahul",
+      "title": "Learning Streak — 5 Days",
+      "description": "Maintained 5 consecutive days of Academy and workspace practice.",
+      "unlockedAt": "2026-12-24T08:00:00.000Z",
+      "icon": "target",
+      "completed": true
+    },
+    {
+      "id": "ach-project-creator",
+      "userId": "demo-customer-rahul",
+      "title": "Project Creator",
+      "description": "Organized 5 focused workspace projects with linked threads.",
+      "unlockedAt": "2026-12-01T09:10:00.000Z",
+      "icon": "box",
+      "completed": true
+    },
+    {
+      "id": "ach-academy-explorer",
+      "userId": "demo-customer-rahul",
+      "title": "Academy Explorer",
+      "description": "Enrolled in 3 structured Prompt Engineering Academy tracks.",
+      "unlockedAt": "2026-12-10T11:30:00.000Z",
+      "icon": "graduation-cap",
+      "completed": true
+    },
+    {
+      "id": "ach-alex-1",
+      "userId": "demo-customer-alex",
+      "title": "Pro Creator",
+      "description": "Upgraded workspace to Pro Creator tier.",
+      "unlockedAt": "2026-06-10T12:00:00.000Z",
+      "icon": "sparkles",
+      "completed": true
+    },
+    {
+      "id": "ach-alex-2",
+      "userId": "demo-customer-alex",
+      "title": "Design System Architect",
+      "description": "Completed Adaptive Token System project.",
+      "unlockedAt": "2026-12-18T15:00:00.000Z",
+      "icon": "box",
+      "completed": true
+    },
+    {
+      "id": "ach-alex-3",
+      "userId": "demo-customer-alex",
+      "title": "9-Day Streak",
+      "description": "9 consecutive days of active workspace practice.",
+      "unlockedAt": "2026-12-24T09:00:00.000Z",
+      "icon": "target",
+      "completed": true
+    },
+    {
+      "id": "ach-sophia-1",
+      "userId": "demo-customer-sophia",
+      "title": "Master Architect",
+      "description": "Completed Evaluation & Prompt Governance track.",
+      "unlockedAt": "2026-10-01T10:00:00.000Z",
+      "icon": "graduation-cap",
+      "completed": true
+    },
+    {
+      "id": "ach-sophia-2",
+      "userId": "demo-customer-sophia",
+      "title": "14-Day Streak",
+      "description": "Two full weeks of daily Academy & evaluation runs.",
+      "unlockedAt": "2026-12-24T08:30:00.000Z",
+      "icon": "target",
+      "completed": true
+    },
+    {
+      "id": "ach-sophia-3",
+      "userId": "demo-customer-sophia",
+      "title": "100+ Prompts",
+      "description": "Submitted 300+ structured prompts this week.",
+      "unlockedAt": "2026-12-23T17:00:00.000Z",
+      "icon": "sparkles",
+      "completed": true
+    },
+    {
+      "id": "ach-arjun-1",
+      "userId": "demo-customer-arjun",
+      "title": "First Conversation",
+      "description": "Started your first AI study session in NEXORA.",
+      "unlockedAt": "2026-11-01T15:00:00.000Z",
+      "icon": "message-circle-more",
+      "completed": true
+    },
+    {
+      "id": "ach-arjun-2",
+      "userId": "demo-customer-arjun",
+      "title": "2-Day Streak",
+      "description": "Started a consistent daily revision cadence.",
+      "unlockedAt": "2026-12-24T07:00:00.000Z",
+      "icon": "target",
+      "completed": true
+    },
+    {
+      "id": "ach-emma-1",
+      "userId": "demo-customer-emma",
+      "title": "Editorial Master",
+      "description": "Completed Technical Writing with AI course.",
+      "unlockedAt": "2026-11-28T11:00:00.000Z",
+      "icon": "graduation-cap",
+      "completed": true
+    },
+    {
+      "id": "ach-emma-2",
+      "userId": "demo-customer-emma",
+      "title": "Style Guide Shipped",
+      "description": "Published NEXORA Tone Guide project.",
+      "unlockedAt": "2026-12-23T10:00:00.000Z",
+      "icon": "check",
+      "completed": true
+    }
+  ],
+  "notifications": [
+    {
+      "id": "notif-01",
+      "userId": "demo-customer-rahul",
+      "title": "Welcome to NEXORA",
+      "message": "Your Free Explorer customer workspace is ready to explore.",
+      "timestamp": "2026-12-24T09:00:00.000Z",
+      "read": true,
+      "category": "Workspace"
+    },
+    {
+      "id": "notif-02",
+      "userId": "demo-customer-rahul",
+      "title": "Your first project is ready",
+      "message": "NEXORA AI Workspace project has linked conversation threads.",
+      "timestamp": "2026-12-23T18:20:00.000Z",
+      "read": true,
+      "category": "Projects"
+    },
+    {
+      "id": "notif-03",
+      "userId": "demo-customer-rahul",
+      "title": "You completed a learning milestone",
+      "message": "5-day learning streak achieved across Prompt Engineering tracks.",
+      "timestamp": "2026-12-24T08:15:00.000Z",
+      "read": false,
+      "category": "Learning"
+    },
+    {
+      "id": "notif-04",
+      "userId": "demo-customer-rahul",
+      "title": "Your weekly usage summary is available",
+      "message": "2,450 of 10,000 demo credits used across 86 prompts this week.",
+      "timestamp": "2026-12-24T07:30:00.000Z",
+      "read": false,
+      "category": "Usage"
+    },
+    {
+      "id": "notif-05",
+      "userId": "demo-customer-rahul",
+      "title": "Free Explorer credits summary",
+      "message": "7,550 demo credits remaining in your Free Explorer preview allowance.",
+      "timestamp": "2026-12-23T12:10:00.000Z",
+      "read": false,
+      "category": "Usage"
+    },
+    {
+      "id": "notif-06",
+      "userId": "demo-customer-rahul",
+      "title": "Geospatial Research Assistant updated",
+      "message": "2 GIS & Python conversations linked to your project.",
+      "timestamp": "2026-12-22T15:45:00.000Z",
+      "read": true,
+      "category": "Projects"
+    },
+    {
+      "id": "notif-07",
+      "userId": "demo-customer-rahul",
+      "title": "12 Academy lessons completed",
+      "message": "50% overall progress across 3 enrolled AI courses.",
+      "timestamp": "2026-12-21T10:05:00.000Z",
+      "read": true,
+      "category": "Learning"
+    },
+    {
+      "id": "notif-08",
+      "userId": "demo-customer-rahul",
+      "title": "Prompt Engineering Collection active",
+      "message": "Reusable system prompts and visual prompt templates organized.",
+      "timestamp": "2026-12-20T14:00:00.000Z",
+      "read": true,
+      "category": "Workspace"
+    },
+    {
+      "id": "notif-alex-01",
+      "userId": "demo-customer-alex",
+      "title": "9-Day Streak Active",
+      "message": "You reached lesson 13 of 16 across your Pro Creator tracks.",
+      "timestamp": "2026-12-24T10:00:00.000Z",
+      "read": false,
+      "category": "Learning"
+    },
+    {
+      "id": "notif-alex-02",
+      "userId": "demo-customer-alex",
+      "title": "Pro Creator Usage",
+      "message": "4,820 of 25,000 monthly demo credits used.",
+      "timestamp": "2026-12-23T15:00:00.000Z",
+      "read": true,
+      "category": "Usage"
+    },
+    {
+      "id": "notif-sophia-01",
+      "userId": "demo-customer-sophia",
+      "title": "Eval Rubric Engine Ready",
+      "message": "Structured evaluation suites linked to 2 conversations.",
+      "timestamp": "2026-12-24T13:00:00.000Z",
+      "read": false,
+      "category": "Projects"
+    },
+    {
+      "id": "notif-sophia-02",
+      "userId": "demo-customer-sophia",
+      "title": "Master Creator Summary",
+      "message": "14,200 of 50,000 monthly demo credits used.",
+      "timestamp": "2026-12-23T18:00:00.000Z",
+      "read": false,
+      "category": "Usage"
+    },
+    {
+      "id": "notif-arjun-01",
+      "userId": "demo-customer-arjun",
+      "title": "Welcome to Free Explorer",
+      "message": "Start your Algorithms Sprint Tracker or Academy lessons.",
+      "timestamp": "2026-12-24T08:00:00.000Z",
+      "read": false,
+      "category": "Workspace"
+    },
+    {
+      "id": "notif-emma-01",
+      "userId": "demo-customer-emma",
+      "title": "Course Completed",
+      "message": "Technical Writing with AI marked 100% complete.",
+      "timestamp": "2026-12-24T11:00:00.000Z",
+      "read": false,
+      "category": "Learning"
+    }
+  ],
+  "preferences": [
+    {
+      "userId": "demo-customer-rahul",
+      "defaultModelId": "nexora-adaptive",
+      "themePreference": "system",
+      "compactMode": false,
+      "promptCoachSuggestions": true
+    },
+    {
+      "userId": "demo-customer-alex",
+      "defaultModelId": "nexora-adaptive",
+      "themePreference": "dark",
+      "compactMode": true,
+      "promptCoachSuggestions": true
+    },
+    {
+      "userId": "demo-customer-sophia",
+      "defaultModelId": "nexora-adaptive",
+      "themePreference": "dark",
+      "compactMode": false,
+      "promptCoachSuggestions": true
+    },
+    {
+      "userId": "demo-customer-arjun",
+      "defaultModelId": "nexora-adaptive",
+      "themePreference": "light",
+      "compactMode": false,
+      "promptCoachSuggestions": true
+    },
+    {
+      "userId": "demo-customer-emma",
+      "defaultModelId": "nexora-adaptive",
+      "themePreference": "system",
+      "compactMode": false,
+      "promptCoachSuggestions": true
+    }
+  ],
+  "subscriptions": [
+    {
+      "userId": "demo-customer-rahul",
+      "planId": "free-explorer",
+      "planLabel": "Free Explorer",
+      "billingCycle": "monthly",
+      "status": "Active",
+      "monthlyCredits": 10000,
+      "renewsAt": null
+    },
+    {
+      "userId": "demo-customer-alex",
+      "planId": "pro-creator",
+      "planLabel": "Pro Creator",
+      "billingCycle": "monthly",
+      "status": "Active",
+      "monthlyCredits": 25000,
+      "renewsAt": "2027-01-03T00:00:00.000Z"
+    },
+    {
+      "userId": "demo-customer-sophia",
+      "planId": "master-creator",
+      "planLabel": "Master Creator",
+      "billingCycle": "yearly",
+      "status": "Active",
+      "monthlyCredits": 50000,
+      "renewsAt": "2027-04-19T00:00:00.000Z"
+    },
+    {
+      "userId": "demo-customer-arjun",
+      "planId": "free-explorer",
+      "planLabel": "Free Explorer",
+      "billingCycle": "monthly",
+      "status": "Active",
+      "monthlyCredits": 10000,
+      "renewsAt": null
+    },
+    {
+      "userId": "demo-customer-emma",
+      "planId": "pro-creator",
+      "planLabel": "Pro Creator",
+      "billingCycle": "yearly",
+      "status": "Active",
+      "monthlyCredits": 25000,
+      "renewsAt": "2027-07-22T00:00:00.000Z"
+    }
+  ]
+}

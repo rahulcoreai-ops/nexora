@@ -8,9 +8,9 @@ import { dispatchRiverPulse } from "@/components/river/river-pulse";
 import { AnimatedIcon } from "@/components/ui/animated-icon";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-import { ACADEMY_TIERS } from "@/config/site";
+import { ACADEMY_DECK_CARDS, ACADEMY_TIERS } from "@/config/site";
 
-const AUTO_CYCLE_INTERVAL_MS = 2600;
+const AUTO_CYCLE_INTERVAL_MS = 2750;
 
 const subscribeReduced = (cb: () => void) => {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -38,6 +38,7 @@ export function AcademySection() {
   const prefersReducedMotion = hookReduced || mediaReduced;
 
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [deckIndex, setDeckIndex] = useState(0);
   const [autoCycleEnabled, setAutoCycleEnabled] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
   const [isInView, setIsInView] = useState(false);
@@ -59,11 +60,11 @@ export function AcademySection() {
         if (entry) {
           setIsInView(
             entry.isIntersecting &&
-              (entry.intersectionRatio >= 0.12 || entry.intersectionRect.height >= 160),
+              (entry.intersectionRatio >= 0.05 || entry.intersectionRect.height >= 80),
           );
         }
       },
-      { threshold: [0, 0.12, 0.25] },
+      { threshold: [0, 0.05, 0.12, 0.25] },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -86,20 +87,26 @@ export function AcademySection() {
     !isHovered &&
     !prefersReducedMotion;
 
-  // Deterministic cancellable timeout advancing one stage sequentially: 0 -> 1 -> 2 -> 3 -> 4 -> 0
+  // Deterministic cancellable timeout advancing sequentially across all 6 cards:
+  // 0 (Beginner) -> 1 (Intermediate) -> 2 (Advanced) -> 3 (Pro) -> 4 (Master) -> 5 (Prompt Library) -> 0
   useEffect(() => {
     if (!isCyclingActive) return;
 
     const timer = window.setTimeout(() => {
-      setSelectedIndex((prev) => (prev + 1) % ACADEMY_TIERS.length);
+      const nextDeck = (deckIndex + 1) % ACADEMY_DECK_CARDS.length;
+      setDeckIndex(nextDeck);
+      if (nextDeck < ACADEMY_TIERS.length) {
+        setSelectedIndex(nextDeck);
+      }
     }, AUTO_CYCLE_INTERVAL_MS);
 
     return () => window.clearTimeout(timer);
-  }, [isCyclingActive, selectedIndex]);
+  }, [isCyclingActive, deckIndex]);
 
   const handleManualTierSelect = (index: number) => {
     const safeIdx = ((index % ACADEMY_TIERS.length) + ACADEMY_TIERS.length) % ACADEMY_TIERS.length;
     setSelectedIndex(safeIdx);
+    setDeckIndex(safeIdx);
     setAutoCycleEnabled(false);
     dispatchRiverPulse("application", 0.65);
   };
@@ -206,12 +213,12 @@ export function AcademySection() {
               </div>
             </div>
 
-            {/* Right Column — Sequential 3D Floating Card Progression Stack */}
+            {/* Right Column — Sequential 6-Card 3D Floating Card Progression Stack */}
             <div className="flex flex-col items-center lg:col-span-6">
               <AcademyCardStack
-                tiers={ACADEMY_TIERS}
-                activeIndex={selectedIndex}
-                onSelectTier={handleManualTierSelect}
+                cards={ACADEMY_DECK_CARDS}
+                activeIndex={deckIndex}
+                onSelectCard={handleManualTierSelect}
                 onHoverChange={setIsHovered}
                 prefersReducedMotion={prefersReducedMotion}
               />

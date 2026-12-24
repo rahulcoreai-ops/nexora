@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { RiverCamera3D } from "@/components/river/r3f/river-camera-3d";
+import { RiverGlobeRings } from "@/components/river/r3f/river-globe-rings";
 import { RiverParticles3D } from "@/components/river/r3f/river-particles-3d";
 import type { RiverSharedControllerSnapshot } from "@/components/river/river-motion-controller";
 import type { River3DQualityPreset } from "@/components/river/river-section-config";
@@ -75,6 +76,11 @@ export function RiverScene3D({
   return (
     <>
       <RiverCamera3D controllerStateRef={controllerStateRef} />
+      <RiverGlobeRings
+        controllerStateRef={controllerStateRef}
+        tier={tier}
+        themeMode={themeMode}
+      />
       <RiverParticles3D
         controllerStateRef={controllerStateRef}
         quality={quality}

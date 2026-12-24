@@ -1,3 +1,6 @@
+"use client";
+
+import { useAuthModal } from "@/components/auth/auth-modal-provider";
 import { NexoraWorkspacePreview } from "@/components/marketing/workspace-preview";
 import { MotionReveal } from "@/components/motion/reveal";
 import { AnimatedIcon, type AnimatedIconName } from "@/components/ui/animated-icon";
@@ -9,24 +12,25 @@ const HERO_CAPABILITIES: readonly {
   subtitle: string;
   icon: AnimatedIconName;
 }[] = [
-  {
-    title: "5 Tiers",
-    subtitle: "Structured Academy",
-    icon: "graduation-cap",
-  },
-  {
-    title: "4 Scopes",
-    subtitle: "Isolated Memory",
-    icon: "layers",
-  },
-  {
-    title: "Adaptive",
-    subtitle: "Prompt Coach",
-    icon: "sparkles",
-  },
-];
+    {
+      title: "5 Tiers",
+      subtitle: "Structured Academy",
+      icon: "graduation-cap",
+    },
+    {
+      title: "4 Scopes",
+      subtitle: "Isolated Memory",
+      icon: "layers",
+    },
+    {
+      title: "Adaptive",
+      subtitle: "Prompt Coach",
+      icon: "sparkles",
+    },
+  ];
 
 export function HeroSection() {
+  const { openAuthModal } = useAuthModal();
   return (
     <section
       id="top"
@@ -82,9 +86,13 @@ export function HeroSection() {
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <ButtonLink
-                href="#get-started"
+                href="/auth/sign-up"
                 variant="primary"
                 size="lg"
+                onClick={(e) => {
+                  e.preventDefault();
+                  openAuthModal({ mode: "sign-up" });
+                }}
                 className="nx-accent-glow rounded-full px-6 font-semibold"
               >
                 <span>Start for Free</span>

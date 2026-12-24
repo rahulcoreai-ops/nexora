@@ -436,6 +436,7 @@ export function RiverOfIntelligenceCanvas() {
       aria-hidden="true"
       tabIndex={-1}
       data-testid="river-of-intelligence-canvas"
+      data-river-engine="canvas-2d"
       data-river-mode={prefersReducedMotion ? "reduced-static" : "animated"}
       data-motion-state={prefersReducedMotion ? "REDUCED_MOTION" : "READING_IDLE"}
       className="pointer-events-none fixed inset-0 z-0 h-full w-full will-change-transform [contain:strict]"

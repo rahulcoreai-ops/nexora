@@ -758,7 +758,7 @@ export function WorkspaceShowcaseApp({
         if (!entry) return;
         const enteredMeaningfully =
           entry.isIntersecting &&
-          (entry.intersectionRatio >= 0.12 || entry.intersectionRect.height >= 140);
+          (entry.intersectionRatio >= 0.05 || entry.intersectionRect.height >= 80);
         const completelyExited =
           !entry.isIntersecting || entry.intersectionRect.height < 24;
 
@@ -774,7 +774,7 @@ export function WorkspaceShowcaseApp({
           stopDemoRef.current("idle");
         }
       },
-      { threshold: [0, 0.12, 0.25] },
+      { threshold: [0, 0.05, 0.12, 0.25] },
     );
     io.observe(el);
 

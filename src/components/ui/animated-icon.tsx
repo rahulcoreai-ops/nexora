@@ -30,14 +30,21 @@ import { FileTextIcon } from "@animateicons/react/lucide/file-text-icon";
 import { FilterIcon } from "@animateicons/react/lucide/filter-icon";
 import { FlagIcon } from "@animateicons/react/lucide/flag-icon";
 import { FolderIcon } from "@animateicons/react/lucide/folder-icon";
+import { GithubIcon } from "@animateicons/react/lucide/github-icon";
 import { GraduationCapIcon } from "@animateicons/react/lucide/graduation-cap-icon";
 import { HouseIcon } from "@animateicons/react/lucide/house-icon";
 import { InfoIcon } from "@animateicons/react/lucide/info-icon";
 import { LayersIcon } from "@animateicons/react/lucide/layers-icon";
 import { LayoutPanelTopIcon } from "@animateicons/react/lucide/layout-panel-top-icon";
+import { LinkedinIcon } from "@animateicons/react/lucide/linkedin-icon";
 import { ListChecksIcon } from "@animateicons/react/lucide/list-checks-icon";
+import { MailIcon } from "@animateicons/react/lucide/mail-icon";
+import { Maximize2Icon } from "@animateicons/react/lucide/maximize-2-icon";
+import { MessageCircleIcon } from "@animateicons/react/lucide/message-circle-icon";
+import { MessageCircleMoreIcon } from "@animateicons/react/lucide/message-circle-more-icon";
 import { MessageSquareCodeIcon } from "@animateicons/react/lucide/message-square-code-icon";
 import { MessageSquareDiffIcon } from "@animateicons/react/lucide/message-square-diff-icon";
+import { Minimize2Icon } from "@animateicons/react/lucide/minimize-2-icon";
 import { MonitorIcon } from "@animateicons/react/lucide/monitor-icon";
 import { PaperclipIcon } from "@animateicons/react/lucide/paperclip-icon";
 import { PencilIcon } from "@animateicons/react/lucide/pencil-icon";
@@ -53,11 +60,14 @@ import { ShieldCheckIcon } from "@animateicons/react/lucide/shield-check-icon";
 import { SlidersHorizontalIcon } from "@animateicons/react/lucide/sliders-horizontal-icon";
 import { SparklesIcon } from "@animateicons/react/lucide/sparkles-icon";
 import { SproutIcon } from "@animateicons/react/lucide/sprout-icon";
+import { TagIcon } from "@animateicons/react/lucide/tag-icon";
 import { TargetIcon } from "@animateicons/react/lucide/target-icon";
 import { TerminalIcon } from "@animateicons/react/lucide/terminal-icon";
+import { Trash2Icon } from "@animateicons/react/lucide/trash-2-icon";
 import { UserRoundIcon } from "@animateicons/react/lucide/user-round-icon";
 import { WaypointsIcon } from "@animateicons/react/lucide/waypoints-icon";
 import { WrenchIcon } from "@animateicons/react/lucide/wrench-icon";
+import { XIcon } from "@animateicons/react/lucide/x-icon";
 
 export type AnimatedIconName =
   | "arrow-right"
@@ -88,14 +98,21 @@ export type AnimatedIconName =
   | "filter"
   | "flag"
   | "folder"
+  | "github"
   | "graduation-cap"
   | "house"
   | "info"
   | "layers"
   | "layout-panel-top"
+  | "linkedin"
   | "list-checks"
+  | "mail"
+  | "maximize-2"
+  | "message-circle"
+  | "message-circle-more"
   | "message-square-code"
   | "message-square-diff"
+  | "minimize-2"
   | "monitor"
   | "paperclip"
   | "pencil"
@@ -111,11 +128,14 @@ export type AnimatedIconName =
   | "sliders"
   | "sparkles"
   | "sprout"
+  | "tag"
   | "target"
   | "terminal"
+  | "trash-2"
   | "user-round"
   | "waypoints"
-  | "wrench";
+  | "wrench"
+  | "x";
 
 interface IconProps {
   size?: number;
@@ -154,14 +174,21 @@ const ICON_REGISTRY: Record<AnimatedIconName, ComponentType<IconProps>> = {
   filter: FilterIcon,
   flag: FlagIcon,
   folder: FolderIcon,
+  github: GithubIcon,
   "graduation-cap": GraduationCapIcon,
   house: HouseIcon,
   info: InfoIcon,
   layers: LayersIcon,
   "layout-panel-top": LayoutPanelTopIcon,
+  linkedin: LinkedinIcon,
   "list-checks": ListChecksIcon,
+  mail: MailIcon,
+  "maximize-2": Maximize2Icon,
+  "message-circle": MessageCircleIcon,
+  "message-circle-more": MessageCircleMoreIcon,
   "message-square-code": MessageSquareCodeIcon,
   "message-square-diff": MessageSquareDiffIcon,
+  "minimize-2": Minimize2Icon,
   monitor: MonitorIcon,
   paperclip: PaperclipIcon,
   pencil: PencilIcon,
@@ -177,11 +204,14 @@ const ICON_REGISTRY: Record<AnimatedIconName, ComponentType<IconProps>> = {
   sliders: SlidersHorizontalIcon,
   sparkles: SparklesIcon,
   sprout: SproutIcon,
+  tag: TagIcon,
   target: TargetIcon,
   terminal: TerminalIcon,
+  "trash-2": Trash2Icon,
   "user-round": UserRoundIcon,
   waypoints: WaypointsIcon,
   wrench: WrenchIcon,
+  x: XIcon,
 };
 
 export interface AnimatedIconProps {

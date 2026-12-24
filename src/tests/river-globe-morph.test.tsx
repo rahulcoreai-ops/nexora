@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
@@ -29,6 +29,7 @@ import {
   hasSpaIntroCompleted,
   resetSpaIntroCompletionForTests,
 } from "@/components/river/river-provider";
+import { RiverStaticFallback } from "@/components/river/river-fallback";
 import { RiverRenderer } from "@/components/river/river-renderer";
 
 function fullReadySignals(overrides: Partial<RiverCriticalReadinessSignals> = {}): RiverCriticalReadinessSignals {
@@ -165,7 +166,7 @@ describe("Phase 3.4: Intelligent Particle Globe -> River Morph", () => {
       state.lifecycle,
     );
 
-    // Advance through hold & morph -> RIVER_ACTIVE
+    // At scrollY = 0, GLOBE_ACTIVE holds indefinitely with morphProgress = 0 (no timer auto-morph)
     for (let i = 0; i < 120; i += 1) {
       t += 20;
       stepRiverLoadingState(state, {
@@ -177,12 +178,59 @@ describe("Phase 3.4: Intelligent Particle Globe -> River Morph", () => {
         prefersReducedMotion: false,
       });
     }
+    expect(state.lifecycle).toBe("GLOBE_ACTIVE");
+    expect(state.morphProgress).toBe(0);
+    expect(state.formationProgress).toBe(1);
+
+    // Scrolling partway down transitions GLOBE_ACTIVE -> MORPHING_TO_RIVER
+    for (let i = 0; i < 20; i += 1) {
+      t += 20;
+      stepRiverLoadingState(state, {
+        nowMs: t,
+        dtSec: 0.02,
+        signals: ready,
+        scrollY: 340,
+        isHidden: false,
+        prefersReducedMotion: false,
+      });
+    }
+    expect(state.lifecycle).toBe("MORPHING_TO_RIVER");
+    expect(state.morphProgress).toBeGreaterThan(0.2);
+    expect(state.morphProgress).toBeLessThan(0.8);
+
+    // Scrolling past morphScrollRangePx transitions MORPHING_TO_RIVER -> RIVER_ACTIVE
+    for (let i = 0; i < 80; i += 1) {
+      t += 20;
+      stepRiverLoadingState(state, {
+        nowMs: t,
+        dtSec: 0.02,
+        signals: ready,
+        scrollY: 800,
+        isHidden: false,
+        prefersReducedMotion: false,
+      });
+    }
     expect(state.lifecycle).toBe("RIVER_ACTIVE");
     expect(state.morphProgress).toBe(1);
     expect(state.formationProgress).toBe(1);
+
+    // Scrolling back to scrollY = 0 smoothly reverses RIVER_ACTIVE -> MORPHING_TO_RIVER -> GLOBE_ACTIVE
+    for (let i = 0; i < 100; i += 1) {
+      t += 20;
+      stepRiverLoadingState(state, {
+        nowMs: t,
+        dtSec: 0.02,
+        signals: ready,
+        scrollY: 0,
+        isHidden: false,
+        prefersReducedMotion: false,
+      });
+    }
+    expect(state.lifecycle).toBe("GLOBE_ACTIVE");
+    expect(state.morphProgress).toBe(0);
   });
 
-  it("never deadlocks when external readiness delays exceed maxReadyWaitMs and accelerates morph on scroll", () => {
+  it("never deadlocks when external readiness delays occur and derives morph immediately on pre-scrolled entry", () => {
     const partialSignals = fullReadySignals({ stylesApplied: false });
     expect(isCriticalReadinessSatisfied(partialSignals)).toBe(false);
 
@@ -197,14 +245,14 @@ describe("Phase 3.4: Intelligent Particle Globe -> River Morph", () => {
     });
     expect(state.lifecycle).toBe("GLOBE_FORMING");
 
-    // Step past formation + maxReadyWaitMs even though stylesApplied stayed false
+    // Step past formation even though stylesApplied stayed false -> lands in GLOBE_ACTIVE at scrollY = 0
     let t = 32;
     const stepsNeeded =
       Math.ceil(
         (DEFAULT_RIVER_LOADING_CONFIG.formationDurationMs +
           DEFAULT_RIVER_LOADING_CONFIG.maxReadyWaitMs) /
           32,
-      ) + 60;
+      ) + 20;
     for (let i = 0; i < stepsNeeded; i += 1) {
       t += 32;
       stepRiverLoadingState(state, {
@@ -216,21 +264,37 @@ describe("Phase 3.4: Intelligent Particle Globe -> River Morph", () => {
         prefersReducedMotion: false,
       });
     }
+    expect(state.lifecycle).toBe("GLOBE_ACTIVE");
+    expect(state.morphProgress).toBe(0);
+
+    // Scrolling down still morphs cleanly to RIVER_ACTIVE without deadlocking
+    for (let i = 0; i < 60; i += 1) {
+      t += 32;
+      stepRiverLoadingState(state, {
+        nowMs: t,
+        dtSec: 0.032,
+        signals: partialSignals,
+        scrollY: DEFAULT_RIVER_LOADING_CONFIG.morphScrollRangePx + 120,
+        isHidden: false,
+        prefersReducedMotion: false,
+      });
+    }
     expect(state.lifecycle).toBe("RIVER_ACTIVE");
     expect(state.morphProgress).toBe(1);
 
-    // Pre-scrolled entry bypasses straight to RIVER_ACTIVE once WebGL ready
+    // Pre-scrolled entry derives morphProgress immediately without playing Globe intro
     const scrolledState = createRiverLoadingState({ nowMs: 0 });
     stepRiverLoadingState(scrolledState, {
       nowMs: 16,
       dtSec: 0.016,
       signals: fullReadySignals(),
-      scrollY: DEFAULT_RIVER_LOADING_CONFIG.scrollBypassPx + 80,
+      scrollY: DEFAULT_RIVER_LOADING_CONFIG.morphScrollRangePx + 80,
       isHidden: false,
       prefersReducedMotion: false,
     });
     expect(scrolledState.lifecycle).toBe("RIVER_ACTIVE");
     expect(scrolledState.morphProgress).toBe(1);
+    expect(scrolledState.formationProgress).toBe(1);
   });
 
   it("handles reduced-motion, WebGL failure fallback, and SPA intro completion state cleanly", () => {
@@ -257,16 +321,17 @@ describe("Phase 3.4: Intelligent Particle Globe -> River Morph", () => {
     expect(completed.morphProgress).toBe(1);
   });
 
-  it("renders immediate SSR static SVG Particle Globe bootstrap with zero blank render and non-zero initial WebGL formation alpha", () => {
+  it("Phase 10: renders full-page NEXORA preloader + direct River SSR backdrop with zero Globe preloader", () => {
     const ssrHtml = renderToString(<RiverRenderer />);
     expect(ssrHtml).toContain('data-testid="river-of-intelligence-canvas"');
-    expect(ssrHtml).toContain('data-river-engine="ssr-globe-bootstrap"');
-    expect(ssrHtml).toContain("<circle");
+    expect(ssrHtml).toContain('data-river-engine="ssr-river-bootstrap"');
+    expect(ssrHtml).toContain('data-river-lifecycle="BOOTSTRAP"');
+    expect(ssrHtml).toContain('data-nexora-preloader="visible"');
+    expect(ssrHtml).toContain("<noscript>");
 
-    render(<RiverRenderer />);
-    const host = screen.getByTestId("river-of-intelligence-canvas");
-    expect(host).toBeDefined();
-    expect(host.querySelectorAll("circle").length).toBeGreaterThan(100);
+    const host = render(<RiverStaticFallback variant="globe-bootstrap" />).container;
+    const dots = host.querySelectorAll("circle");
+    expect(dots.length).toBeGreaterThan(100);
 
     const forming = createRiverLoadingState({ nowMs: 0 });
     expect(forming.formationProgress).toBeGreaterThanOrEqual(0.24);
@@ -283,7 +348,7 @@ describe("Phase 3.4: Intelligent Particle Globe -> River Morph", () => {
   });
 
   it("Phase 3.6: enforces unoccluded desktop Globe geometry, coherent early shader formation, and dense SSR SVG silhouette", () => {
-    const host = render(<RiverRenderer />).container;
+    const host = render(<RiverStaticFallback variant="globe-bootstrap" />).container;
     const desktopSvg = host.querySelector('svg[viewBox="0 0 1440 900"]');
     expect(desktopSvg).not.toBeNull();
 
@@ -302,13 +367,14 @@ describe("Phase 3.4: Intelligent Particle Globe -> River Morph", () => {
 
     // Verify shader maintains >= 0.76 sphere coherence on initial GLOBE_FORMING frames
     expect(RIVER_VERTEX_SHADER).toContain("mix(0.76, 1.0, formEase)");
-    expect(RIVER_GLOBE_TIER_PROFILES.desktop.centerWorldX).toBeLessThan(-1.8);
+    expect(RIVER_GLOBE_TIER_PROFILES.desktop.centerWorldX).toBeLessThan(-1.2);
+    expect(RIVER_GLOBE_TIER_PROFILES.desktop.centerWorldX).toBeGreaterThan(-2.0);
     expect(RIVER_GLOBE_TIER_PROFILES.desktop.centerWorldY).toBeGreaterThan(2.0);
   });
 
   it("Phase 3.7: restores observable Globe rotation & breathing, mobile SVG silhouette density, and braided mobile River spread", () => {
-    // 1. Mobile SSR SVG Globe renders a recognizable high-density silhouette
-    const host = render(<RiverRenderer />).container;
+    // 1. Mobile SVG Globe geometry renders a recognizable high-density silhouette when explicitly requested
+    const host = render(<RiverStaticFallback variant="globe-bootstrap" />).container;
     const mobileSvg = host.querySelector('svg[viewBox="0 0 390 844"]');
     expect(mobileSvg).not.toBeNull();
     const mobDots = Array.from(mobileSvg?.querySelectorAll("circle") ?? []).filter(

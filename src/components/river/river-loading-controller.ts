@@ -26,6 +26,7 @@ export interface RiverLoadingConfig {
   morphDurationMs: number;
   fastMorphDurationMs: number;
   scrollBypassPx: number;
+  morphScrollRangePx: number;
 }
 
 export const DEFAULT_RIVER_LOADING_CONFIG: RiverLoadingConfig = {
@@ -35,6 +36,7 @@ export const DEFAULT_RIVER_LOADING_CONFIG: RiverLoadingConfig = {
   morphDurationMs: 1050,
   fastMorphDurationMs: 620,
   scrollBypassPx: 260,
+  morphScrollRangePx: 680,
 };
 
 export interface RiverLoadingState {
@@ -60,6 +62,8 @@ const VALID_TRANSITIONS: Record<
   BOOTSTRAP: ["INITIALIZING", "RIVER_ACTIVE", "STATIC_FALLBACK", "REDUCED_MOTION"],
   INITIALIZING: [
     "GLOBE_FORMING",
+    "GLOBE_ACTIVE",
+    "MORPHING_TO_RIVER",
     "RIVER_ACTIVE",
     "STATIC_FALLBACK",
     "REDUCED_MOTION",
@@ -67,15 +71,44 @@ const VALID_TRANSITIONS: Record<
   GLOBE_FORMING: [
     "GLOBE_ACTIVE",
     "READY_TO_MORPH",
+    "MORPHING_TO_RIVER",
+    "RIVER_ACTIVE",
     "STATIC_FALLBACK",
     "REDUCED_MOTION",
   ],
-  GLOBE_ACTIVE: ["READY_TO_MORPH", "STATIC_FALLBACK", "REDUCED_MOTION"],
-  READY_TO_MORPH: ["MORPHING_TO_RIVER", "STATIC_FALLBACK", "REDUCED_MOTION"],
-  MORPHING_TO_RIVER: ["RIVER_ACTIVE", "STATIC_FALLBACK", "REDUCED_MOTION"],
-  RIVER_ACTIVE: ["STATIC_FALLBACK", "REDUCED_MOTION"],
+  GLOBE_ACTIVE: [
+    "READY_TO_MORPH",
+    "MORPHING_TO_RIVER",
+    "RIVER_ACTIVE",
+    "STATIC_FALLBACK",
+    "REDUCED_MOTION",
+  ],
+  READY_TO_MORPH: [
+    "MORPHING_TO_RIVER",
+    "GLOBE_ACTIVE",
+    "STATIC_FALLBACK",
+    "REDUCED_MOTION",
+  ],
+  MORPHING_TO_RIVER: [
+    "RIVER_ACTIVE",
+    "GLOBE_ACTIVE",
+    "STATIC_FALLBACK",
+    "REDUCED_MOTION",
+  ],
+  RIVER_ACTIVE: [
+    "MORPHING_TO_RIVER",
+    "GLOBE_ACTIVE",
+    "STATIC_FALLBACK",
+    "REDUCED_MOTION",
+  ],
   STATIC_FALLBACK: ["REDUCED_MOTION", "RIVER_ACTIVE"],
-  REDUCED_MOTION: ["INITIALIZING", "RIVER_ACTIVE", "STATIC_FALLBACK"],
+  REDUCED_MOTION: [
+    "INITIALIZING",
+    "GLOBE_ACTIVE",
+    "MORPHING_TO_RIVER",
+    "RIVER_ACTIVE",
+    "STATIC_FALLBACK",
+  ],
 };
 
 export function isValidLifecycleTransition(
@@ -154,13 +187,31 @@ export interface CreateRiverLoadingStateOptions {
   nowMs?: number;
   reducedMotion?: boolean;
   startCompleted?: boolean;
+  initialScrollY?: number;
   fallbackReason?: string | null;
+}
+
+function clamp01(v: number): number {
+  if (v <= 0) return 0;
+  if (v >= 1) return 1;
+  return v;
+}
+
+const MORPH_START_DEADZONE_PX = 48;
+
+export function computeScrollMorphTarget(
+  scrollY: number,
+  morphScrollRangePx: number = DEFAULT_RIVER_LOADING_CONFIG.morphScrollRangePx,
+): number {
+  const span = Math.max(1, morphScrollRangePx - MORPH_START_DEADZONE_PX);
+  return clamp01((scrollY - MORPH_START_DEADZONE_PX) / span);
 }
 
 export function createRiverLoadingState(
   options: CreateRiverLoadingStateOptions = {},
 ): RiverLoadingState {
   const nowMs = options.nowMs ?? 0;
+  const initialScrollY = Math.max(0, options.initialScrollY ?? 0);
 
   if (options.reducedMotion) {
     return {
@@ -199,19 +250,50 @@ export function createRiverLoadingState(
   }
 
   if (options.startCompleted) {
+    const restoredMorph =
+      initialScrollY > 0
+        ? computeScrollMorphTarget(initialScrollY)
+        : 1;
+    const lifecycle: RiverLifecycleStateId =
+      restoredMorph >= 0.992
+        ? "RIVER_ACTIVE"
+        : restoredMorph <= 0.008
+          ? "GLOBE_ACTIVE"
+          : "MORPHING_TO_RIVER";
     return {
-      lifecycle: "RIVER_ACTIVE",
+      lifecycle,
       stateEnteredMs: nowMs,
       formationElapsedMs: DEFAULT_RIVER_LOADING_CONFIG.formationDurationMs,
       activeHoldElapsedMs: DEFAULT_RIVER_LOADING_CONFIG.minGlobeHoldMs,
-      morphElapsedMs: DEFAULT_RIVER_LOADING_CONFIG.morphDurationMs,
+      morphElapsedMs: DEFAULT_RIVER_LOADING_CONFIG.morphDurationMs * restoredMorph,
       activeMorphDurationMs: DEFAULT_RIVER_LOADING_CONFIG.morphDurationMs,
       formationProgress: 1,
-      morphProgress: 1,
+      morphProgress: restoredMorph,
       globeRotationRad: 0,
       globePulseRad: 0,
       firstFrameSeen: true,
       criticalReadySeen: true,
+      fallbackReason: null,
+    };
+  }
+
+  if (initialScrollY > MORPH_START_DEADZONE_PX) {
+    const restoredMorph = computeScrollMorphTarget(initialScrollY);
+    const lifecycle: RiverLifecycleStateId =
+      restoredMorph >= 0.992 ? "RIVER_ACTIVE" : "MORPHING_TO_RIVER";
+    return {
+      lifecycle,
+      stateEnteredMs: nowMs,
+      formationElapsedMs: DEFAULT_RIVER_LOADING_CONFIG.formationDurationMs,
+      activeHoldElapsedMs: 0,
+      morphElapsedMs: DEFAULT_RIVER_LOADING_CONFIG.morphDurationMs * restoredMorph,
+      activeMorphDurationMs: DEFAULT_RIVER_LOADING_CONFIG.morphDurationMs,
+      formationProgress: 1,
+      morphProgress: restoredMorph,
+      globeRotationRad: 0.42,
+      globePulseRad: 0,
+      firstFrameSeen: false,
+      criticalReadySeen: false,
       fallbackReason: null,
     };
   }
@@ -223,9 +305,9 @@ export function createRiverLoadingState(
     activeHoldElapsedMs: 0,
     morphElapsedMs: 0,
     activeMorphDurationMs: DEFAULT_RIVER_LOADING_CONFIG.morphDurationMs,
-    formationProgress: 0.36,
+    formationProgress: 0.88,
     morphProgress: 0,
-    globeRotationRad: 0,
+    globeRotationRad: 0.42,
     globePulseRad: 0,
     firstFrameSeen: false,
     criticalReadySeen: false,
@@ -264,11 +346,21 @@ export function stepRiverLoadingState(
     return state.lifecycle;
   }
 
-  // Recover from REDUCED_MOTION -> RIVER_ACTIVE if preference is toggled off live
+  // Recover from REDUCED_MOTION -> scroll-derived state if preference is toggled off live
   if (state.lifecycle === "REDUCED_MOTION") {
-    transitionRiverLifecycle(state, "RIVER_ACTIVE", nowMs);
+    const targetMorph = computeScrollMorphTarget(
+      scrollY,
+      config.morphScrollRangePx,
+    );
     state.formationProgress = 1;
-    state.morphProgress = 1;
+    state.morphProgress = targetMorph;
+    const recovered: RiverLifecycleStateId =
+      targetMorph >= 0.998
+        ? "RIVER_ACTIVE"
+        : targetMorph <= 0.002
+          ? "GLOBE_ACTIVE"
+          : "MORPHING_TO_RIVER";
+    transitionRiverLifecycle(state, recovered, nowMs);
     return state.lifecycle;
   }
 
@@ -282,7 +374,7 @@ export function stepRiverLoadingState(
     return state.lifecycle;
   }
 
-  if (state.lifecycle === "RIVER_ACTIVE" || state.lifecycle === "STATIC_FALLBACK") {
+  if (state.lifecycle === "STATIC_FALLBACK") {
     return state.lifecycle;
   }
 
@@ -291,21 +383,24 @@ export function stepRiverLoadingState(
     transitionRiverLifecycle(state, "INITIALIZING", nowMs);
   }
 
-  // If user arrives pre-scrolled past Hero or scrolls rapidly during init, skip straight to River
+  const morphRangePx = Math.max(1, config.morphScrollRangePx);
+  const targetMorph = computeScrollMorphTarget(scrollY, morphRangePx);
   const userScrolledPastHero = scrollY >= config.scrollBypassPx;
 
   if (state.lifecycle === "INITIALIZING") {
-    if (userScrolledPastHero && signals.webglReady) {
-      transitionRiverLifecycle(state, "RIVER_ACTIVE", nowMs);
+    if (scrollY > 0 && signals.webglReady) {
       state.formationProgress = 1;
-      state.morphProgress = 1;
+      state.morphProgress = targetMorph;
       state.firstFrameSeen = true;
       state.criticalReadySeen = true;
+      const next: RiverLifecycleStateId =
+        targetMorph >= 0.998 ? "RIVER_ACTIVE" : "MORPHING_TO_RIVER";
+      transitionRiverLifecycle(state, next, nowMs);
       return state.lifecycle;
     }
 
     if (signals.webglReady) {
-      state.formationProgress = Math.max(state.formationProgress, 0.24);
+      state.formationProgress = Math.max(state.formationProgress, 0.88);
       transitionRiverLifecycle(state, "GLOBE_FORMING", nowMs);
     }
     return state.lifecycle;
@@ -320,25 +415,37 @@ export function stepRiverLoadingState(
   }
 
   const dtMs = Math.min(40, Math.max(0.5, input.dtSec * 1000));
+  const dtSec = dtMs / 1000;
   const readyNow = isCriticalReadinessSatisfied(signals);
   if (readyNow) {
     state.criticalReadySeen = true;
   }
 
   if (state.lifecycle === "GLOBE_FORMING") {
-    state.formationElapsedMs += dtMs * (userScrolledPastHero ? 2.2 : 1);
+    if (userScrolledPastHero) {
+      state.formationProgress = 1;
+      state.morphProgress = targetMorph;
+      const next: RiverLifecycleStateId =
+        targetMorph >= 0.998 ? "RIVER_ACTIVE" : "MORPHING_TO_RIVER";
+      transitionRiverLifecycle(state, next, nowMs);
+      return state.lifecycle;
+    }
+
+    state.formationElapsedMs += dtMs;
     const linear = Math.min(
       1,
       state.formationElapsedMs / Math.max(1, config.formationDurationMs),
     );
-    state.formationProgress = 0.24 + 0.76 * linear;
-    state.globeRotationRad += (dtMs / 1000) * 0.56;
-    state.globePulseRad += (dtMs / 1000) * 2.0;
+    state.formationProgress = 0.88 + 0.12 * linear;
+    state.globeRotationRad += dtSec * 0.56;
+    state.globePulseRad += dtSec * 2.0;
 
     if (state.formationProgress >= 1) {
-      if (state.criticalReadySeen && userScrolledPastHero) {
-        state.activeMorphDurationMs = config.fastMorphDurationMs;
-        transitionRiverLifecycle(state, "READY_TO_MORPH", nowMs);
+      state.formationProgress = 1;
+      if (scrollY > 0) {
+        const next: RiverLifecycleStateId =
+          targetMorph >= 0.998 ? "RIVER_ACTIVE" : "MORPHING_TO_RIVER";
+        transitionRiverLifecycle(state, next, nowMs);
       } else {
         transitionRiverLifecycle(state, "GLOBE_ACTIVE", nowMs);
       }
@@ -346,52 +453,34 @@ export function stepRiverLoadingState(
     return state.lifecycle;
   }
 
-  if (state.lifecycle === "GLOBE_ACTIVE") {
-    state.activeHoldElapsedMs += dtMs;
-    state.globeRotationRad += (dtMs / 1000) * 0.68;
-    state.globePulseRad += (dtMs / 1000) * 2.25;
-
-    const minHoldMet = state.activeHoldElapsedMs >= config.minGlobeHoldMs;
-    const waitTimedOut = state.activeHoldElapsedMs >= config.maxReadyWaitMs;
-
-    if (
-      (state.criticalReadySeen && (minHoldMet || userScrolledPastHero)) ||
-      waitTimedOut
-    ) {
-      state.activeMorphDurationMs = userScrolledPastHero
-        ? config.fastMorphDurationMs
-        : config.morphDurationMs;
-      transitionRiverLifecycle(state, "READY_TO_MORPH", nowMs);
-    }
-    return state.lifecycle;
+  // Reversible scroll-driven Globe <-> River morph for GLOBE_ACTIVE, READY_TO_MORPH, MORPHING_TO_RIVER, RIVER_ACTIVE
+  state.formationProgress = 1;
+  const morphDtSec = Math.min(0.12, Math.max(0.0005, input.dtSec));
+  const dampRate = targetMorph > state.morphProgress ? 9.5 : 8.8;
+  const alpha = 1 - Math.exp(-morphDtSec * dampRate);
+  state.morphProgress += (targetMorph - state.morphProgress) * alpha;
+  if (Math.abs(targetMorph - state.morphProgress) < 0.008) {
+    state.morphProgress = targetMorph;
   }
 
-  if (state.lifecycle === "READY_TO_MORPH") {
-    state.globeRotationRad += (dtMs / 1000) * 0.76;
-    transitionRiverLifecycle(state, "MORPHING_TO_RIVER", nowMs);
-    return state.lifecycle;
+  if (state.morphProgress < 0.992) {
+    const spinScale = 0.68 + 0.55 * state.morphProgress;
+    state.globeRotationRad += dtSec * spinScale * (1 - state.morphProgress * 0.5);
+    state.globePulseRad += dtSec * 2.25;
   }
 
-  if (state.lifecycle === "MORPHING_TO_RIVER") {
-    if (userScrolledPastHero && state.activeMorphDurationMs > config.fastMorphDurationMs) {
-      const ratio = state.morphProgress;
-      state.activeMorphDurationMs = config.fastMorphDurationMs;
-      state.morphElapsedMs = ratio * state.activeMorphDurationMs;
+  if (state.morphProgress <= 0.008 && targetMorph <= 0.008) {
+    state.morphProgress = 0;
+    if (state.lifecycle !== "GLOBE_ACTIVE") {
+      transitionRiverLifecycle(state, "GLOBE_ACTIVE", nowMs);
     }
-
-    state.morphElapsedMs += dtMs;
-    state.morphProgress = Math.min(
-      1,
-      state.morphElapsedMs / Math.max(1, state.activeMorphDurationMs),
-    );
-    state.globeRotationRad += (dtMs / 1000) * (0.76 + 0.72 * (1 - state.morphProgress));
-    state.globePulseRad += (dtMs / 1000) * 2.4;
-
-    if (state.morphProgress >= 1) {
+  } else if (state.morphProgress >= 0.992 && targetMorph >= 0.992) {
+    state.morphProgress = 1;
+    if (state.lifecycle !== "RIVER_ACTIVE") {
       transitionRiverLifecycle(state, "RIVER_ACTIVE", nowMs);
-      state.morphProgress = 1;
     }
-    return state.lifecycle;
+  } else if (state.lifecycle !== "MORPHING_TO_RIVER") {
+    transitionRiverLifecycle(state, "MORPHING_TO_RIVER", nowMs);
   }
 
   return state.lifecycle;
