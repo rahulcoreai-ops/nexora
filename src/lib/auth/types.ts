@@ -40,10 +40,9 @@ export function resolveDashboardPathForRole(role: AuthRole): string {
     case "expert":
       return "/dashboard?view=expert";
     case "student":
-      return "/dashboard?view=student";
     case "aspirant":
     default:
-      return "/dashboard?view=aspirant";
+      return "/dashboard";
   }
 }
 

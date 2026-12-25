@@ -19,6 +19,28 @@
   --color-nx-accent-hover: var(--nx-accent-hover);
   --color-nx-accent-contrast: var(--nx-accent-contrast);
   --color-nx-accent-subtle: var(--nx-accent-subtle);
+
+  /* Vayu UI semantic token bridge -> NEXORA palette */
+  --color-canvas: var(--nx-bg);
+  --color-canvas-content: var(--nx-text-primary);
+  --color-surface: var(--nx-surface);
+  --color-surface-content: var(--nx-text-primary);
+  --color-elevated: var(--nx-surface-elevated);
+  --color-elevated-content: var(--nx-text-primary);
+  --color-brand: var(--nx-accent);
+  --color-brand-content: var(--nx-accent-contrast);
+  --color-muted: var(--nx-surface);
+  --color-muted-content: var(--nx-text-secondary);
+  --color-border: var(--nx-border-strong);
+  --color-focus: var(--nx-accent);
+  --color-destructive: #ef4444;
+  --color-destructive-content: #ffffff;
+  --color-warning: #f59e0b;
+  --color-warning-content: #0b0d0c;
+  --color-success: var(--nx-accent);
+  --color-success-content: var(--nx-accent-contrast);
+  --color-info: var(--nx-accent);
+  --color-info-content: var(--nx-accent-contrast);
 }
 
 @layer base {

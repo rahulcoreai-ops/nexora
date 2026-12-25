@@ -1,15 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useReducedMotion } from "motion/react";
 import type {
   ChatToolId,
   DemoArtifact,
   DemoAttachment,
+  GenerativeMessagePayload,
   ThinkingTrace,
 } from "@/components/dashboard/chat/chat-types";
 import { ImageGenerationPanel } from "@/components/dashboard/chat/image-generation-panel";
+import { classifyConversationIntent } from "@/components/dashboard/chat/intent-classifier";
 import {
+  buildGenerativePayloadForPrompt,
   buildThinkingStepsForTool,
   generateMockAssistantPayload,
 } from "@/components/dashboard/chat/mock-chat-engine";
@@ -26,20 +30,25 @@ import {
   useDemoUser,
   useOptionalDemoUser,
 } from "@/lib/demo/demo-user-context";
+import { Alert } from "@/ui/components/Alert";
 
 interface DashboardWorkspaceAppProps {
   userName: string;
   userEmail: string;
   initialConversation?: ConversationRecord | null;
+  initialConversationId?: string | null;
 }
 
 const SIDEBAR_STORAGE_KEY = "nexora-dashboard-sidebar-collapsed";
 
 function DashboardWorkspaceInner({
   initialConversation = null,
+  initialConversationId = null,
 }: {
   initialConversation?: ConversationRecord | null;
+  initialConversationId?: string | null;
 }) {
+  const router = useRouter();
   const prefersReducedMotion = Boolean(useReducedMotion());
   const {
     activeUser,
@@ -51,6 +60,7 @@ function DashboardWorkspaceInner({
     getConversationTool,
     setConversationTool,
     sendDemoMessage,
+    editDemoUserMessage,
     renameDemoConversation,
     togglePinDemoConversation,
     archiveDemoConversation,
@@ -60,7 +70,7 @@ function DashboardWorkspaceInner({
 
   const [selectedConversationId, setSelectedConversationId] = useState<
     string | null
-  >(initialConversation?.id ?? null);
+  >(initialConversation?.publicChatId ?? initialConversation?.id ?? initialConversationId ?? null);
   const [draftNewChatTool, setDraftNewChatTool] = useState<ChatToolId | null>(
     null,
   );
@@ -68,22 +78,28 @@ function DashboardWorkspaceInner({
   const [selectedModelId, setSelectedModelId] = useState<string>(
     DASHBOARD_MODELS[0].id,
   );
+  const [imageStudioPrompt, setImageStudioPrompt] = useState<string>("");
   const [imageStudioOpen, setImageStudioOpen] = useState(false);
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
   const [activeArtifact, setActiveArtifact] = useState<DemoArtifact | null>(
     null,
   );
   const [isGenerating, setIsGenerating] = useState(false);
+  const [aiMode, setAiMode] = useState<"demo" | "live">("demo");
+  const liveAbortRef = useRef<AbortController | null>(null);
   const [streamOverlay, setStreamOverlay] = useState<{
     messageId: string;
     content: string;
-    status: "complete" | "stopped";
+    status: "complete" | "stopped" | "failed";
   } | null>(null);
   const [thinkingByMessageId, setThinkingByMessageId] = useState<
     Record<string, ThinkingTrace>
   >({});
   const [artifactByMessageId, setArtifactByMessageId] = useState<
     Record<string, DemoArtifact>
+  >({});
+  const [generativeByMessageId, setGenerativeByMessageId] = useState<
+    Record<string, GenerativeMessagePayload>
   >({});
   const [followUpsByConvId, setFollowUpsByConvId] = useState<
     Record<string, string[]>
@@ -105,12 +121,62 @@ function DashboardWorkspaceInner({
 
   useEffect(() => clearStreamTimer, []);
 
+  // Safe workspace keyboard shortcuts (ignored when typing in inputs/textareas)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        document
+          .querySelector<HTMLInputElement>('[aria-label="Search conversations"]')
+          ?.focus();
+        return;
+      }
+
+      if (isEditable) return;
+
+      if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        document
+          .querySelector<HTMLTextAreaElement>('[aria-label="Message NEXORA"]')
+          ?.focus();
+      } else if (
+        (e.metaKey || e.ctrlKey) &&
+        e.shiftKey &&
+        e.key.toLowerCase() === "o"
+      ) {
+        e.preventDefault();
+        setSelectedConversationId(null);
+        setDraftNewChatTool(null);
+        setImageStudioOpen(false);
+        router.push("/dashboard");
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [router]);
+
   const rawActiveConversation =
     selectedConversationId !== null
       ? conversations.find(
-          (c) => c.id === selectedConversationId && c.userId === activeUserId,
+          (c) =>
+            (c.publicChatId === selectedConversationId ||
+              c.id === selectedConversationId) &&
+            c.userId === activeUserId,
         ) ?? null
       : null;
+
+  const isMissingRequestedChat =
+    Boolean(initialConversationId) &&
+    selectedConversationId === initialConversationId &&
+    rawActiveConversation === null;
 
   const selectedToolId: ChatToolId | null = rawActiveConversation
     ? getConversationTool(rawActiveConversation.id)
@@ -175,6 +241,7 @@ function DashboardWorkspaceInner({
     setActiveArtifact(null);
     setImageStudioOpen(false);
     setComposerValue("");
+    router.push("/dashboard");
   };
 
   const handleSelectConversation = (id: string) => {
@@ -182,7 +249,209 @@ function DashboardWorkspaceInner({
     setIsGenerating(false);
     setStreamOverlay(null);
     setActiveArtifact(null);
-    setSelectedConversationId(id);
+    const target = conversations.find(
+      (c) => (c.id === id || c.publicChatId === id) && c.userId === activeUserId,
+    );
+    const routeId = target?.publicChatId ?? id;
+    setSelectedConversationId(routeId);
+    router.push(`/dashboard/chat/${routeId}`);
+  };
+
+  const runLiveStreamForAssistant = async (params: {
+    conversationId: string;
+    assistantMessageId: string;
+    prompt: string;
+    toolId: ChatToolId | null;
+    history: Array<{ role: "user" | "assistant"; content: string }>;
+  }) => {
+    liveAbortRef.current?.abort();
+    const controller = new AbortController();
+    liveAbortRef.current = controller;
+    setIsGenerating(true);
+
+    let accumulated = "";
+    setStreamOverlay({
+      messageId: params.assistantMessageId,
+      content: "",
+      status: "complete",
+    });
+    setThinkingByMessageId((prev) => ({
+      ...prev,
+      [params.assistantMessageId]: {
+        state: "Understanding request",
+        durationMs: 0,
+        steps: [
+          {
+            id: "live-step-1",
+            label: "Understanding request",
+            detail: "Connecting to NEXORA AI gateway…",
+            status: "active",
+          },
+        ],
+      },
+    }));
+
+    const startTime = Date.now();
+    try {
+      const res = await fetch("/api/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: params.prompt,
+          modelId: selectedModelId,
+          toolId: params.toolId,
+          history: params.history,
+        }),
+        signal: controller.signal,
+      });
+
+      if (!res.ok || !res.body) {
+        const errJson = (await res.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        setStreamOverlay({
+          messageId: params.assistantMessageId,
+          content:
+            errJson.error ||
+            `Live AI request failed (HTTP ${res.status}). Check provider configuration.`,
+          status: "failed",
+        });
+        setThinkingByMessageId((prev) => ({
+          ...prev,
+          [params.assistantMessageId]: {
+            state: "Failed",
+            durationMs: Date.now() - startTime,
+            steps: [],
+            errorMessage: errJson.error || `HTTP ${res.status}`,
+          },
+        }));
+        setIsGenerating(false);
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+
+        for (const raw of lines) {
+          const line = raw.trim();
+          if (!line.startsWith("data:")) continue;
+          try {
+            const ev = JSON.parse(line.slice(5).trim()) as {
+              type: string;
+              delta?: string;
+              message?: string;
+              execution?: GenerativeMessagePayload["toolExecution"];
+              citations?: NonNullable<GenerativeMessagePayload["research"]>["citations"];
+              query?: string;
+              approval?: GenerativeMessagePayload["approval"];
+            };
+
+            if (ev.type === "text" && ev.delta) {
+              accumulated += ev.delta;
+              setStreamOverlay({
+                messageId: params.assistantMessageId,
+                content: accumulated,
+                status: "complete",
+              });
+            } else if (ev.type === "tool-execution" && ev.execution) {
+              setGenerativeByMessageId((prev) => ({
+                ...prev,
+                [params.assistantMessageId]: {
+                  ...(prev[params.assistantMessageId] ?? {}),
+                  toolExecution: ev.execution,
+                },
+              }));
+            } else if (ev.type === "citations" && ev.citations) {
+              setGenerativeByMessageId((prev) => ({
+                ...prev,
+                [params.assistantMessageId]: {
+                  ...(prev[params.assistantMessageId] ?? {}),
+                  research: {
+                    id: `live-res-${Date.now()}`,
+                    query: ev.query ?? params.prompt,
+                    status: "completed",
+                    sourcedSummary: `Retrieved ${ev.citations?.length ?? 0} verified external source(s).`,
+                    interpretation: accumulated || "Synthesized from retrieved sources.",
+                    citations: ev.citations ?? [],
+                    caveat: "Live search citations retrieved via server-side tool.",
+                  },
+                },
+              }));
+            } else if (ev.type === "approval" && ev.approval) {
+              setGenerativeByMessageId((prev) => ({
+                ...prev,
+                [params.assistantMessageId]: {
+                  ...(prev[params.assistantMessageId] ?? {}),
+                  approval: ev.approval,
+                },
+              }));
+            } else if (ev.type === "error") {
+              setStreamOverlay({
+                messageId: params.assistantMessageId,
+                content: accumulated || ev.message || "Live AI provider error.",
+                status: "failed",
+              });
+              setThinkingByMessageId((prev) => ({
+                ...prev,
+                [params.assistantMessageId]: {
+                  state: "Failed",
+                  durationMs: Date.now() - startTime,
+                  steps: [],
+                  errorMessage: ev.message,
+                },
+              }));
+              setIsGenerating(false);
+              return;
+            } else if (ev.type === "done") {
+              setThinkingByMessageId((prev) => ({
+                ...prev,
+                [params.assistantMessageId]: {
+                  state: "Completed",
+                  durationMs: Date.now() - startTime,
+                  steps: [
+                    {
+                      id: "live-done",
+                      label: "Preparing response",
+                      detail: "Live stream completed.",
+                      status: "completed",
+                    },
+                  ],
+                },
+              }));
+              setIsGenerating(false);
+              return;
+            }
+          } catch {
+            // Ignore partial SSE JSON
+          }
+        }
+      }
+      setIsGenerating(false);
+    } catch (err) {
+      if (controller.signal.aborted) {
+        setStreamOverlay({
+          messageId: params.assistantMessageId,
+          content: accumulated,
+          status: "stopped",
+        });
+      } else {
+        setStreamOverlay({
+          messageId: params.assistantMessageId,
+          content:
+            err instanceof Error ? err.message : "Network error during live AI stream.",
+          status: "failed",
+        });
+      }
+      setIsGenerating(false);
+    }
   };
 
   const runMockStreamForAssistant = (params: {
@@ -199,6 +468,18 @@ function DashboardWorkspaceInner({
       attachments: params.attachments,
       modelId: selectedModelId,
     });
+
+    const generativePayload = buildGenerativePayloadForPrompt({
+      prompt: params.prompt,
+      toolId: params.toolId,
+      attachments: params.attachments,
+    });
+    if (generativePayload) {
+      setGenerativeByMessageId((prev) => ({
+        ...prev,
+        [params.assistantMessageId]: generativePayload,
+      }));
+    }
 
     if (payload.artifact) {
       setArtifactByMessageId((prev) => ({
@@ -315,8 +596,16 @@ function DashboardWorkspaceInner({
     setComposerValue("");
     setIsGenerating(true);
 
-    if (toolId === "image-generation") {
+    const detectedIntent = classifyConversationIntent({
+      prompt,
+      toolId,
+      attachments,
+    });
+    if (toolId === "image-generation" || detectedIntent.id === "image-generation") {
+      setImageStudioPrompt(prompt);
       setImageStudioOpen(true);
+    } else {
+      setImageStudioOpen(false);
     }
 
     if (!activeConversation) {
@@ -325,20 +614,34 @@ function DashboardWorkspaceInner({
         modelId: selectedModelId,
         selectedTool: toolId,
       });
-      setSelectedConversationId(created.id);
+      setSelectedConversationId(created.publicChatId);
+      router.push(`/dashboard/chat/${created.publicChatId}`);
       const assistantMsg = created.messages[created.messages.length - 1];
       if (assistantMsg) {
-        runMockStreamForAssistant({
-          conversationId: created.id,
-          assistantMessageId: assistantMsg.id,
-          prompt,
-          toolId,
-          attachments,
-        });
+        if (aiMode === "live") {
+          void runLiveStreamForAssistant({
+            conversationId: created.id,
+            assistantMessageId: assistantMsg.id,
+            prompt,
+            toolId,
+            history: [],
+          });
+        } else {
+          runMockStreamForAssistant({
+            conversationId: created.id,
+            assistantMessageId: assistantMsg.id,
+            prompt,
+            toolId,
+            attachments,
+          });
+        }
       } else {
         setIsGenerating(false);
       }
     } else {
+      const priorHistory = activeConversation.messages
+        .slice(-10)
+        .map((m) => ({ role: m.role, content: m.content }));
       const updated = sendDemoMessage(
         activeConversation.id,
         prompt,
@@ -346,13 +649,23 @@ function DashboardWorkspaceInner({
       );
       const assistantMsg = updated?.messages[updated.messages.length - 1];
       if (updated && assistantMsg) {
-        runMockStreamForAssistant({
-          conversationId: updated.id,
-          assistantMessageId: assistantMsg.id,
-          prompt,
-          toolId,
-          attachments,
-        });
+        if (aiMode === "live") {
+          void runLiveStreamForAssistant({
+            conversationId: updated.id,
+            assistantMessageId: assistantMsg.id,
+            prompt,
+            toolId,
+            history: priorHistory,
+          });
+        } else {
+          runMockStreamForAssistant({
+            conversationId: updated.id,
+            assistantMessageId: assistantMsg.id,
+            prompt,
+            toolId,
+            attachments,
+          });
+        }
       } else {
         setIsGenerating(false);
       }
@@ -361,12 +674,43 @@ function DashboardWorkspaceInner({
 
   const handleStopGeneration = () => {
     clearStreamTimer();
+    liveAbortRef.current?.abort();
     setIsGenerating(false);
     setStreamOverlay((prev) => (prev ? { ...prev, status: "stopped" } : null));
   };
 
-  const handleEditUserPrompt = (_messageId: string, nextContent: string) => {
-    void handleSubmitPrompt(nextContent);
+  const handleEditUserPrompt = (messageId: string, nextContent: string) => {
+    if (!activeConversation || isGenerating) return;
+    const clean = nextContent.trim();
+    if (!clean) return;
+    const toolId = selectedToolId;
+    setIsGenerating(true);
+
+    if (toolId === "image-generation") {
+      setImageStudioPrompt(clean);
+      setImageStudioOpen(true);
+    } else {
+      setImageStudioOpen(false);
+    }
+
+    const updated = editDemoUserMessage(
+      activeConversation.id,
+      messageId,
+      clean,
+      selectedModelId,
+    );
+    const assistantMsg = updated?.messages[updated.messages.length - 1];
+    if (updated && assistantMsg) {
+      runMockStreamForAssistant({
+        conversationId: updated.id,
+        assistantMessageId: assistantMsg.id,
+        prompt: clean,
+        toolId,
+        attachments: [],
+      });
+    } else {
+      setIsGenerating(false);
+    }
   };
 
   const handleRenameConversation = async (id: string, title: string) => {
@@ -424,6 +768,10 @@ function DashboardWorkspaceInner({
           onMarkNotificationRead={markNotificationRead}
           rightPanelOpen={rightPanelOpen}
           onToggleRightPanel={() => setRightPanelOpen((v) => !v)}
+          aiMode={aiMode}
+          onToggleAiMode={() =>
+            setAiMode((m) => (m === "demo" ? "live" : "demo"))
+          }
         />
 
         {activeConversation ? (
@@ -433,6 +781,7 @@ function DashboardWorkspaceInner({
             streamingMessageId={isGenerating ? streamOverlay?.messageId ?? null : null}
             thinkingByMessageId={thinkingByMessageId}
             artifactByMessageId={artifactByMessageId}
+            generativeByMessageId={generativeByMessageId}
             followUps={followUpsByConvId[activeConversation.id] ?? []}
             onRetryPrompt={(prompt) => handleSubmitPrompt(prompt)}
             onEditUserPrompt={handleEditUserPrompt}
@@ -442,15 +791,39 @@ function DashboardWorkspaceInner({
               setRightPanelOpen(true);
             }}
           />
+        ) : isMissingRequestedChat ? (
+          <div className="flex flex-1 items-center justify-center px-4">
+            <div className="w-full max-w-md space-y-4">
+              <Alert variant="warning" data-testid="chat-not-found-alert">
+                <Alert.Content>
+                  <Alert.Title>Conversation not found</Alert.Title>
+                  <Alert.Description>
+                    This Chat ID does not exist in your active customer workspace
+                    or belongs to another account.
+                  </Alert.Description>
+                </Alert.Content>
+              </Alert>
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={handleNewChat}
+                  className="cursor-pointer rounded-full bg-nx-accent px-5 py-2 text-[12.5px] font-semibold text-nx-accent-contrast hover:bg-nx-accent-hover"
+                >
+                  Return to Dashboard
+                </button>
+              </div>
+            </div>
+          </div>
         ) : (
           <DashboardWelcome
             onSelectSuggestion={(text) => setComposerValue(text)}
           />
         )}
 
-        {imageStudioOpen ? (
+        {imageStudioOpen && activeConversation ? (
           <ImageGenerationPanel
-            initialPrompt={composerValue}
+            key={imageStudioPrompt}
+            initialPrompt={imageStudioPrompt}
             onClose={() => setImageStudioOpen(false)}
             onOpenArtifact={(art) => {
               setActiveArtifact(art);
@@ -469,7 +842,6 @@ function DashboardWorkspaceInner({
           onSelectModel={setSelectedModelId}
           selectedToolId={selectedToolId}
           onSelectTool={handleSelectTool}
-          onOpenImageStudio={() => setImageStudioOpen(true)}
         />
       </div>
 
@@ -486,16 +858,23 @@ function DashboardWorkspaceInner({
 
 export function DashboardWorkspaceApp({
   initialConversation = null,
+  initialConversationId = null,
 }: DashboardWorkspaceAppProps) {
   const existingProvider = useOptionalDemoUser();
   if (existingProvider) {
     return (
-      <DashboardWorkspaceInner initialConversation={initialConversation} />
+      <DashboardWorkspaceInner
+        initialConversation={initialConversation}
+        initialConversationId={initialConversationId}
+      />
     );
   }
   return (
     <DemoUserProvider>
-      <DashboardWorkspaceInner initialConversation={initialConversation} />
+      <DashboardWorkspaceInner
+        initialConversation={initialConversation}
+        initialConversationId={initialConversationId}
+      />
     </DemoUserProvider>
   );
 }

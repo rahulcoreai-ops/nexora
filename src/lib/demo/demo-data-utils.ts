@@ -1,4 +1,8 @@
 import type { ConversationGroup, ConversationRecord } from "@/lib/dashboard/types";
+import {
+  generatePublicChatId,
+  isValidPublicChatId,
+} from "@/lib/demo/chat-id";
 import type {
   DemoCourse,
   DemoLearningRecord,
@@ -165,9 +169,19 @@ export function sanitizeLocalDemoStorage(
         continue;
       }
       // Enforce strict per-user ownership on restored records
-      const ownedConversations = overlay.conversations.filter(
-        (c) => c && c.userId === uid && typeof c.id === "string",
-      );
+      const seenPublicIds = new Set<string>();
+      const ownedConversations = overlay.conversations
+        .filter((c) => c && c.userId === uid && typeof c.id === "string")
+        .map((c) => {
+          const validPublicId =
+            typeof c.publicChatId === "string" &&
+            isValidPublicChatId(c.publicChatId) &&
+            !seenPublicIds.has(c.publicChatId)
+              ? c.publicChatId
+              : generatePublicChatId(seenPublicIds);
+          seenPublicIds.add(validPublicId);
+          return { ...c, publicChatId: validPublicId };
+        });
       const ownedNotifications = overlay.notifications.filter(
         (n) => n && n.userId === uid && typeof n.id === "string",
       );

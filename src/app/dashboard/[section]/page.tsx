@@ -8,6 +8,11 @@ import { getServerSession } from "@/lib/auth/session-cookie";
 export const dynamic = "force-dynamic";
 
 const CUSTOMER_SECTIONS: Record<string, DashboardSectionMeta> = {
+  overview: {
+    title: "Customer Overview",
+    subtitle: "Your unified NEXORA workspace, learning progress, credits, and recent activity.",
+    category: "Main",
+  },
   workspace: {
     title: "AI Workspace",
     subtitle: "Structured prompt discovery, scoped memory, and adaptive workflows.",
@@ -16,51 +21,56 @@ const CUSTOMER_SECTIONS: Record<string, DashboardSectionMeta> = {
   },
   playground: {
     title: "Prompt Playground",
-    subtitle: "Compare prompt variants side-by-side and inspect output trade-offs.",
-    category: "Workspace",
+    subtitle: "Author, test variables, tune parameters, and compare prompt variants.",
+    category: "Create & Explore",
     existingHref: "/#playground",
   },
   projects: {
     title: "My Projects",
     subtitle: "Organize reusable workspace contexts and linked conversations.",
-    category: "Workspace",
+    category: "Main",
   },
   library: {
     title: "Prompt Library",
-    subtitle: "Discover, favorite, and reuse curated prompt templates.",
-    category: "Workspace",
+    subtitle: "Discover, favorite, organize collections, and reuse curated prompt templates.",
+    category: "Create & Explore",
     existingHref: "/prompt-library",
   },
   academy: {
-    title: "Prompt Engineering Academy",
-    subtitle: "Progress from Beginner through Master across structured AI tracks.",
-    category: "Learning",
+    title: "NEXORA Academy",
+    subtitle: "Progress from Beginner through Master across structured AI courses and lessons.",
+    category: "Learn",
     existingHref: "/#academy",
+  },
+  practice: {
+    title: "Practice Lab",
+    subtitle: "Hands-on prompt writing challenges, AI quizzes, and scenario exercises.",
+    category: "Learn",
   },
   coach: {
     title: "Prompt Coach",
     subtitle: "Interactive prompt refinement and clarity coaching.",
-    category: "Learning",
+    category: "Learn",
   },
   achievements: {
-    title: "My Achievements",
-    subtitle: "Track completed Academy stages and earned milestones.",
-    category: "Learning",
+    title: "Achievements & Rewards",
+    subtitle: "Track earned badges, learning streaks, milestones, and rewards.",
+    category: "Learn",
   },
   usage: {
-    title: "Usage & Credits",
-    subtitle: "Transparent credit consumption and Free Explorer quota overview.",
+    title: "AI Usage & Credit Center",
+    subtitle: "Transparent credit consumption, model breakdown, and plan allowance.",
     category: "Account",
   },
   billing: {
-    title: "Subscription & Billing",
-    subtitle: "Review Free Explorer and AI Plus membership entitlements.",
+    title: "Subscription & Plans",
+    subtitle: "Review Free Explorer and AI Plus plans, billing history, and invoices.",
     category: "Account",
     existingHref: "/#pricing",
   },
   profile: {
-    title: "My Profile",
-    subtitle: "Customer identity, demo preferences, and workspace membership.",
+    title: "Profile & Settings",
+    subtitle: "Manage your profile, interface preferences, security preview, and notifications.",
     category: "Account",
   },
   settings: {

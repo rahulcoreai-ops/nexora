@@ -23,6 +23,8 @@ interface DashboardHeaderProps {
   onMarkNotificationRead?: (id: string) => void;
   rightPanelOpen?: boolean;
   onToggleRightPanel?: () => void;
+  aiMode?: "demo" | "live";
+  onToggleAiMode?: () => void;
 }
 
 export function DashboardHeader({
@@ -36,6 +38,8 @@ export function DashboardHeader({
   onMarkNotificationRead,
   rightPanelOpen = false,
   onToggleRightPanel,
+  aiMode = "demo",
+  onToggleAiMode,
 }: DashboardHeaderProps) {
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [modelOpen, setModelOpen] = useState(false);
@@ -173,6 +177,28 @@ export function DashboardHeader({
 
         {/* Dev-Only Demo Customer Switcher */}
         <DemoCustomerSwitcher />
+
+        {onToggleAiMode ? (
+          <button
+            type="button"
+            onClick={onToggleAiMode}
+            data-testid="ai-mode-toggle"
+            aria-label={`Switch AI runtime mode (current: ${aiMode === "live" ? "Live AI" : "Demo Mode"})`}
+            className={`nx-glass-pill hidden h-9 cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 text-[11px] font-medium transition-colors md:inline-flex ${
+              aiMode === "live"
+                ? "border-nx-accent/65 bg-nx-accent/12 text-nx-accent"
+                : "border-nx-border-strong/80 text-nx-text-secondary hover:text-nx-text-primary"
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`size-1.5 rounded-full ${
+                aiMode === "live" ? "bg-nx-accent" : "bg-nx-text-muted"
+              }`}
+            />
+            <span>{aiMode === "live" ? "Live AI" : "Demo Mode"}</span>
+          </button>
+        ) : null}
 
         {onToggleRightPanel ? (
           <button

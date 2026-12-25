@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { generatePublicChatId } from "@/lib/demo/chat-id";
 import { DEMO_CUSTOMER_ID } from "@/lib/demo/demo-data";
 import {
   getDemoConversationsForUser,
@@ -115,12 +116,18 @@ export function listUserConversations(
 
 export function getUserConversation(
   userId: string,
-  conversationId: string,
+  conversationIdOrPublicId: string,
 ): ConversationRecord | null {
   ensureDemoSeededForUser(userId);
-  const conv = getStore().conversations.get(conversationId);
-  if (!conv || conv.userId !== userId) return null;
-  return conv;
+  const store = getStore();
+  const direct = store.conversations.get(conversationIdOrPublicId);
+  if (direct && direct.userId === userId) return direct;
+  for (const conv of store.conversations.values()) {
+    if (conv.userId === userId && conv.publicChatId === conversationIdOrPublicId) {
+      return conv;
+    }
+  }
+  return null;
 }
 
 export function createUserConversation(
@@ -159,6 +166,7 @@ export function createUserConversation(
 
   const record: ConversationRecord = {
     id,
+    publicChatId: generatePublicChatId(),
     userId,
     title: cleanTitle,
     pinned: false,

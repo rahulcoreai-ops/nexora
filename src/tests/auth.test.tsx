@@ -78,12 +78,8 @@ describe("NEXORA Authentication & Security", () => {
   it("resolves server-assigned RBAC dashboard paths and does not leak password reset existence", () => {
     expect(resolveDashboardPathForRole("admin")).toBe("/dashboard?view=admin");
     expect(resolveDashboardPathForRole("expert")).toBe("/dashboard?view=expert");
-    expect(resolveDashboardPathForRole("aspirant")).toBe(
-      "/dashboard?view=aspirant",
-    );
-    expect(resolveDashboardPathForRole("student")).toBe(
-      "/dashboard?view=student",
-    );
+    expect(resolveDashboardPathForRole("aspirant")).toBe("/dashboard");
+    expect(resolveDashboardPathForRole("student")).toBe("/dashboard");
 
     const unknownReset = createPasswordResetChallenge("unknown@nexora.example");
     expect(unknownReset.issued).toBe(false);

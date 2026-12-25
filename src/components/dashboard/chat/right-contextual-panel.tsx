@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type {
   DemoArtifact,
   ThinkingTrace,
@@ -27,7 +27,22 @@ export function RightContextualPanel({
   onRetryPrompt,
 }: RightContextualPanelProps) {
   const [copied, setCopied] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
   const [expandedModal, setExpandedModal] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (expandedModal) {
+        setExpandedModal(false);
+      } else if (typeof window !== "undefined" && window.innerWidth < 1024) {
+        onClosePanel();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, expandedModal, onClosePanel]);
 
   if (!open) return null;
 
@@ -64,6 +79,8 @@ export function RightContextualPanel({
     a.download = `${artifact.title.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "nexora-artifact"}.${ext}`;
     a.click();
     URL.revokeObjectURL(url);
+    setDownloaded(true);
+    window.setTimeout(() => setDownloaded(false), 1500);
   };
 
   let chartData: { labels: string[]; values: number[] } | null = null;
@@ -220,7 +237,7 @@ export function RightContextualPanel({
                     onClick={handleDownload}
                     className="cursor-pointer rounded-md border border-nx-border-strong px-2 py-0.5 text-[10.5px] text-nx-text-secondary hover:text-nx-text-primary"
                   >
-                    Download
+                    {downloaded ? "Saved" : "Download"}
                   </button>
                   <button
                     type="button"
@@ -245,6 +262,9 @@ export function RightContextualPanel({
           role="dialog"
           aria-modal="true"
           aria-label="Expanded artifact view"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setExpandedModal(false);
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
         >
           <div className="nx-auth-card-glass flex max-h-[85dvh] w-full max-w-3xl flex-col rounded-2xl p-5 shadow-2xl">

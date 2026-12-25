@@ -12,9 +12,9 @@ interface ThinkingPanelProps {
 
 export function ThinkingPanel({ trace, onRetry }: ThinkingPanelProps) {
   const prefersReducedMotion = Boolean(useReducedMotion());
-  const [expanded, setExpanded] = useState(
-    trace.state !== "Completed" && trace.state !== "Failed",
-  );
+  const isTerminal = trace.state === "Completed" || trace.state === "Failed";
+  const [userToggled, setUserToggled] = useState<boolean | null>(null);
+  const expanded = userToggled !== null ? userToggled : !isTerminal;
 
   const isFailed = trace.state === "Failed";
   const isCompleted = trace.state === "Completed";
@@ -23,29 +23,33 @@ export function ThinkingPanel({ trace, onRetry }: ThinkingPanelProps) {
   return (
     <div
       data-testid="thinking-panel"
-      className="mb-2.5 rounded-xl border border-nx-border/75 bg-nx-bg-secondary/70 px-3 py-2 text-[12px]"
+      className={`mb-2 rounded-xl border px-3 py-1.5 text-[12px] transition-colors ${
+        isCompleted
+          ? "border-nx-border/55 bg-transparent"
+          : "border-nx-border/80 bg-nx-surface/65"
+      }`}
     >
       <button
         type="button"
-        onClick={() => setExpanded((v) => !v)}
+        onClick={() => setUserToggled(!expanded)}
         aria-expanded={expanded}
         data-testid="thinking-panel-toggle"
-        className="flex w-full cursor-pointer items-center justify-between gap-2 text-left focus-visible:outline-2 focus-visible:outline-nx-accent"
+        className="flex w-full cursor-pointer items-center justify-between gap-2 py-0.5 text-left focus-visible:outline-2 focus-visible:outline-nx-accent"
       >
         <div className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
-            className={`size-2 shrink-0 rounded-full ${
+            className={`size-1.5 shrink-0 rounded-full ${
               isFailed
                 ? "bg-red-400"
                 : isCompleted
-                  ? "bg-nx-accent"
+                  ? "bg-nx-accent/80"
                   : prefersReducedMotion
                     ? "bg-nx-accent"
                     : "animate-pulse bg-nx-accent"
             }`}
           />
-          <span className="truncate font-medium text-nx-text-primary">
+          <span className="truncate font-medium text-nx-text-secondary">
             {trace.state}
           </span>
           <span className="shrink-0 font-mono text-[10.5px] text-nx-text-muted">
@@ -55,9 +59,9 @@ export function ThinkingPanel({ trace, onRetry }: ThinkingPanelProps) {
 
         <AnimatedIcon
           name="chevron-down"
-          size={13}
+          size={12.5}
           animated={false}
-          className={`shrink-0 text-nx-text-secondary transition-transform duration-150 ${
+          className={`shrink-0 text-nx-text-muted transition-transform duration-150 ${
             expanded ? "rotate-180" : ""
           }`}
         />
@@ -72,7 +76,7 @@ export function ThinkingPanel({ trace, onRetry }: ThinkingPanelProps) {
             transition={{ duration: prefersReducedMotion ? 0 : 0.16 }}
             className="overflow-hidden"
           >
-            <ul className="mt-2 space-y-1.5 border-t border-nx-border/55 pt-2">
+            <ul className="mt-1.5 space-y-1 border-t border-nx-border/45 pt-2">
               {trace.steps.map((step) => (
                 <li
                   key={step.id}
@@ -80,9 +84,9 @@ export function ThinkingPanel({ trace, onRetry }: ThinkingPanelProps) {
                 >
                   <div className="min-w-0">
                     <span className="font-medium text-nx-text-primary">
-                      {step.label}:
-                    </span>{" "}
-                    <span className="text-nx-text-secondary">{step.detail}</span>
+                      {step.label}
+                    </span>
+                    <span className="text-nx-text-muted"> — {step.detail}</span>
                   </div>
                   <span
                     className={`shrink-0 font-mono text-[10px] uppercase ${

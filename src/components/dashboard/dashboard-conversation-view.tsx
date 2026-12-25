@@ -2,6 +2,7 @@
 
 import type {
   DemoArtifact,
+  GenerativeMessagePayload,
   ThinkingTrace,
 } from "@/components/dashboard/chat/chat-types";
 import { ConversationThread } from "@/components/dashboard/chat/conversation-thread";
@@ -13,6 +14,7 @@ interface DashboardConversationViewProps {
   streamingMessageId?: string | null;
   thinkingByMessageId?: Record<string, ThinkingTrace>;
   artifactByMessageId?: Record<string, DemoArtifact>;
+  generativeByMessageId?: Record<string, GenerativeMessagePayload>;
   followUps?: readonly string[];
   onRetryPrompt: (prompt: string) => Promise<void>;
   onEditUserPrompt?: (messageId: string, nextContent: string) => void;
@@ -23,5 +25,5 @@ interface DashboardConversationViewProps {
 export function DashboardConversationView(
   props: DashboardConversationViewProps,
 ) {
-  return <ConversationThread {...props} />;
+  return <ConversationThread key={props.conversation.id} {...props} />;
 }

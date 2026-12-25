@@ -1,4 +1,5 @@
 import rawDataset from "@/data/demo/demo-dataset.json";
+import { isValidPublicChatId } from "@/lib/demo/chat-id";
 import type { DemoDataset } from "@/lib/demo/demo-data-types";
 
 export const DEMO_DATASET_VERSION = "1.0.0";
@@ -38,14 +39,25 @@ export function validateDemoDataset(candidate: unknown): DemoDataset {
   }
 
   const convOwner = new Map<string, string>();
+  const publicChatIds = new Set<string>();
   for (const conv of ds.conversations) {
     if (!conv.id || convOwner.has(conv.id)) {
       throw new Error(`Invalid or duplicate conversation id: ${conv.id}`);
+    }
+    if (
+      !conv.publicChatId ||
+      !isValidPublicChatId(conv.publicChatId) ||
+      publicChatIds.has(conv.publicChatId)
+    ) {
+      throw new Error(
+        `Invalid or duplicate publicChatId on conversation ${conv.id}`,
+      );
     }
     if (!userIds.has(conv.userId)) {
       throw new Error(`Conversation ${conv.id} references unknown user ${conv.userId}`);
     }
     convOwner.set(conv.id, conv.userId);
+    publicChatIds.add(conv.publicChatId);
   }
 
   for (const msg of ds.messages) {

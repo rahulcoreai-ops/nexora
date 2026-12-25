@@ -1,7 +1,6 @@
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { DashboardWorkspaceApp } from "@/components/dashboard/dashboard-workspace-app";
 import { getServerSession } from "@/lib/auth/session-cookie";
-import { getUserConversation } from "@/lib/dashboard/store";
 
 export const dynamic = "force-dynamic";
 
@@ -10,22 +9,17 @@ interface ChatDetailPageProps {
 }
 
 export default async function ChatDetailPage({ params }: ChatDetailPageProps) {
+  const { id } = await params;
   const session = await getServerSession();
   if (!session) {
-    redirect("/auth/sign-in?callbackUrl=/dashboard");
-  }
-
-  const { id } = await params;
-  const conversation = getUserConversation(session.sub, id);
-  if (!conversation) {
-    notFound();
+    redirect(`/auth/sign-in?callbackUrl=${encodeURIComponent(`/dashboard/chat/${id}`)}`);
   }
 
   return (
     <DashboardWorkspaceApp
       userName={session.name}
       userEmail={session.email}
-      initialConversation={conversation}
+      initialConversationId={id}
     />
   );
 }

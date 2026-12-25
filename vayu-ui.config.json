@@ -1,0 +1,25 @@
+{
+  "$schema": "https://vayu.design/schema/config.json",
+  "cssFile": "src/styles/vayu-tokens.css",
+  "tokensFile": "src/styles/vayu-ui-tokens.css",
+  "uiPath": "src/ui",
+  "version": 1,
+  "installed": {
+    "tooltip": {
+      "type": "component",
+      "installedAt": "2026-12-25T12:17:58.046Z"
+    },
+    "badge": {
+      "type": "component",
+      "installedAt": "2026-12-25T12:17:58.046Z"
+    },
+    "skeleton": {
+      "type": "component",
+      "installedAt": "2026-12-25T12:17:58.046Z"
+    },
+    "alert": {
+      "type": "component",
+      "installedAt": "2026-12-25T12:17:58.046Z"
+    }
+  }
+}

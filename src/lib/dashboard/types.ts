@@ -9,12 +9,13 @@ export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   createdAt: string;
-  status?: "complete" | "stopped" | "backend-unconfigured";
+  status?: "complete" | "stopped" | "failed" | "backend-unconfigured";
   modelId?: string;
 }
 
 export interface ConversationRecord {
   id: string;
+  publicChatId: string;
   userId: string;
   title: string;
   pinned: boolean;

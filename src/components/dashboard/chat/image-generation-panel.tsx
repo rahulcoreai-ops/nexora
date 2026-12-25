@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   DemoArtifact,
   ImageAspectRatio,
@@ -24,10 +24,14 @@ const ASPECT_RATIOS: readonly ImageAspectRatio[] = [
 ];
 
 const STYLES = [
-  "Obsidian Glass",
-  "Editorial Minimal",
-  "Architectural Render",
-  "Abstract Particle",
+  "Photorealistic",
+  "Editorial",
+  "Cinematic",
+  "Minimalist",
+  "Architectural",
+  "Illustration",
+  "Abstract",
+  "Product Photography",
 ] as const;
 
 const SIZES = ["512x512", "1024x1024", "1280x720"] as const;
@@ -45,6 +49,16 @@ export function ImageGenerationPanel({
   const [aspectRatio, setAspectRatio] = useState<ImageAspectRatio>("16:9");
   const [size, setSize] = useState<string>(SIZES[1]);
   const [count, setCount] = useState<number>(2);
+  const [guidanceScale, setGuidanceScale] = useState<number>(7.5);
+  const [seed, setSeed] = useState<string>("");
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [compareMode, setCompareMode] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [referenceImage, setReferenceImage] = useState<{
+    name: string;
+    url: string;
+  } | null>(null);
+  const refInputRef = useRef<HTMLInputElement>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [lightboxItem, setLightboxItem] = useState<ImageGenerationItem | null>(
     null,
@@ -56,6 +70,7 @@ export function ImageGenerationPanel({
       style: STYLES[0],
       aspectRatio: "16:9",
       size: SIZES[1],
+      guidanceScale: 7.5,
       dataUrl: buildDeterministicDemoImageUrl({
         prompt: defaultSeedPrompt,
         style: STYLES[0],
@@ -65,6 +80,23 @@ export function ImageGenerationPanel({
       createdAt: new Date().toISOString(),
     },
   ]);
+
+  useEffect(() => {
+    if (!lightboxItem) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxItem(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [lightboxItem]);
+
+  const handleCopyPrompt = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard?.writeText(text);
+      setCopiedId(id);
+      window.setTimeout(() => setCopiedId((p) => (p === id ? null : p)), 1500);
+    } catch {}
+  };
 
   const handleGenerate = (overridePrompt?: string) => {
     const clean = (overridePrompt ?? prompt).trim();
@@ -79,6 +111,9 @@ export function ImageGenerationPanel({
           style,
           aspectRatio,
           size,
+          guidanceScale,
+          seed: seed.trim() || undefined,
+          referenceImageName: referenceImage?.name,
           dataUrl: buildDeterministicDemoImageUrl({
             prompt: clean,
             style,
@@ -120,24 +155,74 @@ export function ImageGenerationPanel({
         </div>
 
         <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto]">
-          <input
-            type="text"
+          <textarea
+            rows={2}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             aria-label="Image generation prompt"
             placeholder="Describe the visual preview..."
-            className="h-10 rounded-xl border border-nx-border-strong bg-nx-bg/80 px-3 text-[13px] text-nx-text-primary placeholder:text-nx-text-muted focus:border-nx-accent focus:outline-none"
+            className="w-full resize-y rounded-xl border border-nx-border-strong bg-nx-bg/80 px-3 py-2 text-[13px] text-nx-text-primary placeholder:text-nx-text-muted focus:border-nx-accent focus:outline-none"
           />
-          <button
-            type="button"
-            disabled={isGenerating || !prompt.trim()}
-            data-testid="image-generate-btn"
-            onClick={() => handleGenerate()}
-            className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-nx-accent px-5 text-[12.5px] font-semibold text-nx-accent-contrast hover:bg-nx-accent-hover disabled:opacity-55"
-          >
-            <span>{isGenerating ? "Generating..." : "Generate Preview"}</span>
-          </button>
+          <div className="flex flex-row gap-2 sm:flex-col">
+            <button
+              type="button"
+              disabled={isGenerating || !prompt.trim()}
+              data-testid="image-generate-btn"
+              onClick={() => handleGenerate()}
+              className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-nx-accent px-5 text-[12.5px] font-semibold text-nx-accent-contrast hover:bg-nx-accent-hover disabled:opacity-55"
+            >
+              <span>{isGenerating ? "Generating..." : "Generate Preview"}</span>
+            </button>
+            <input
+              ref={refInputRef}
+              type="file"
+              accept="image/*"
+              aria-label="Upload reference image"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                setReferenceImage({
+                  name: file.name,
+                  url: URL.createObjectURL(file),
+                });
+                e.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => refInputRef.current?.click()}
+              className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-nx-border-strong px-3 text-[11px] text-nx-text-secondary hover:border-nx-accent/55 hover:text-nx-text-primary"
+            >
+              <AnimatedIcon name="paperclip" size={11.5} animated={false} />
+              <span>Reference</span>
+            </button>
+          </div>
         </div>
+
+        {referenceImage ? (
+          <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-nx-border/70 bg-nx-bg/55 px-3 py-1.5 text-[11.5px]">
+            <div className="flex min-w-0 items-center gap-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={referenceImage.url}
+                alt={referenceImage.name}
+                className="size-7 rounded-md object-cover"
+              />
+              <span className="truncate text-nx-text-secondary">
+                Reference: {referenceImage.name}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setReferenceImage(null)}
+              aria-label="Remove reference image"
+              className="cursor-pointer text-[11px] text-nx-text-muted hover:text-nx-text-primary"
+            >
+              Clear
+            </button>
+          </div>
+        ) : null}
 
         <div className="mt-3 flex flex-wrap items-center gap-2.5 text-[11.5px]">
           <label className="flex items-center gap-1.5 text-nx-text-secondary">
@@ -199,11 +284,93 @@ export function ImageGenerationPanel({
               ))}
             </select>
           </label>
+
+          <button
+            type="button"
+            onClick={() => setAdvancedOpen((v) => !v)}
+            aria-expanded={advancedOpen}
+            data-testid="image-advanced-toggle"
+            className="h-8 cursor-pointer rounded-lg border border-nx-border-strong bg-nx-bg px-2.5 text-[11.5px] text-nx-text-secondary hover:border-nx-accent/55 hover:text-nx-text-primary"
+          >
+            {advancedOpen ? "Hide Parameters" : "Parameters"}
+          </button>
+
+          {gallery.length >= 2 ? (
+            <button
+              type="button"
+              onClick={() => setCompareMode((v) => !v)}
+              aria-pressed={compareMode}
+              data-testid="image-compare-toggle"
+              className={`h-8 cursor-pointer rounded-lg border px-2.5 text-[11.5px] transition-colors ${
+                compareMode
+                  ? "border-nx-accent/65 bg-nx-accent/15 text-nx-text-primary"
+                  : "border-nx-border-strong bg-nx-bg text-nx-text-secondary hover:text-nx-text-primary"
+              }`}
+            >
+              Compare Variations
+            </button>
+          ) : null}
         </div>
+
+        {advancedOpen ? (
+          <div
+            data-testid="image-advanced-panel"
+            className="mt-3 grid gap-3 rounded-xl border border-nx-border/65 bg-nx-bg/50 p-3 text-[11.5px] sm:grid-cols-2"
+          >
+            <label className="space-y-1 text-nx-text-secondary">
+              <div className="flex justify-between">
+                <span>Guidance Scale</span>
+                <span className="font-mono text-nx-accent">
+                  {guidanceScale.toFixed(1)}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={1}
+                max={15}
+                step={0.5}
+                value={guidanceScale}
+                onChange={(e) => setGuidanceScale(Number(e.target.value))}
+                className="w-full accent-[var(--nx-accent)]"
+              />
+            </label>
+            <label className="space-y-1 text-nx-text-secondary">
+              <span>Seed (optional)</span>
+              <input
+                type="text"
+                value={seed}
+                onChange={(e) => setSeed(e.target.value)}
+                placeholder="Auto"
+                className="h-8 w-full rounded-lg border border-nx-border-strong bg-nx-bg px-2.5 font-mono text-[11.5px] text-nx-text-primary"
+              />
+            </label>
+          </div>
+        ) : null}
+
+        {compareMode && gallery.length >= 2 ? (
+          <div
+            data-testid="image-compare-view"
+            className="mt-3 grid gap-3 rounded-xl border border-nx-accent/35 bg-nx-bg/60 p-3 sm:grid-cols-2"
+          >
+            {gallery.slice(0, 2).map((item, idx) => (
+              <div key={`cmp-${item.id}`} className="space-y-1.5">
+                <span className="font-mono text-[10px] uppercase text-nx-accent">
+                  Variation {idx + 1} · {item.style}
+                </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={item.dataUrl}
+                  alt={item.prompt}
+                  className="aspect-video w-full rounded-lg border border-nx-border/70 object-cover"
+                />
+              </div>
+            ))}
+          </div>
+        ) : null}
 
         <div
           data-testid="image-generation-gallery"
-          className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          className="mt-4 grid gap-3 sm:grid-cols-2"
         >
           {gallery.map((item) => (
             <div
@@ -247,6 +414,13 @@ export function ImageGenerationPanel({
                   </button>
                   <button
                     type="button"
+                    onClick={() => void handleCopyPrompt(item.id, item.prompt)}
+                    className="cursor-pointer rounded-md border border-nx-border-strong px-2 py-0.5 text-nx-text-secondary hover:text-nx-text-primary"
+                  >
+                    {copiedId === item.id ? "Copied" : "Copy Prompt"}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() =>
                       onOpenArtifact({
                         id: `art-${item.id}`,
@@ -275,6 +449,9 @@ export function ImageGenerationPanel({
           aria-modal="true"
           aria-label="Image preview lightbox"
           data-testid="image-lightbox"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setLightboxItem(null);
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
         >
           <div className="nx-auth-card-glass w-full max-w-2xl rounded-2xl p-4 shadow-2xl">

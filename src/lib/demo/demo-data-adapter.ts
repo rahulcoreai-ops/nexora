@@ -76,6 +76,7 @@ export function getDemoConversationsForUser(
 
     return {
       id: row.id,
+      publicChatId: row.publicChatId,
       userId: row.userId,
       title: row.title,
       pinned: row.pinned,
@@ -91,11 +92,18 @@ export function getDemoConversationsForUser(
 
 export function getDemoConversationById(
   userId: string,
-  conversationId: string,
+  conversationIdOrPublicId: string,
   nowMs: number = Date.now(),
 ): ConversationRecord | null {
   const all = getDemoConversationsForUser(userId, nowMs, true);
-  return all.find((c) => c.id === conversationId && c.userId === userId) ?? null;
+  return (
+    all.find(
+      (c) =>
+        (c.publicChatId === conversationIdOrPublicId ||
+          c.id === conversationIdOrPublicId) &&
+        c.userId === userId,
+    ) ?? null
+  );
 }
 
 export function getDemoUsageForUser(

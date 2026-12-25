@@ -1,14 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "motion/react";
 import type {
   DemoArtifact,
+  GenerativeMessagePayload,
   ThinkingTrace,
 } from "@/components/dashboard/chat/chat-types";
+import { ChatScrollNavigation } from "@/components/dashboard/chat/chat-scroll-navigation";
 import { ConversationMessage } from "@/components/dashboard/chat/conversation-message";
 import { FollowUpSuggestions } from "@/components/dashboard/chat/follow-up-suggestions";
 import { AnimatedIcon } from "@/components/ui/animated-icon";
 import type { ConversationRecord } from "@/lib/dashboard/types";
+import { Badge } from "@/ui/components/Badge";
+import { Tooltip } from "@/ui/components/Tooltip";
 
 interface ConversationThreadProps {
   conversation: ConversationRecord;
@@ -16,6 +21,7 @@ interface ConversationThreadProps {
   streamingMessageId?: string | null;
   thinkingByMessageId?: Record<string, ThinkingTrace>;
   artifactByMessageId?: Record<string, DemoArtifact>;
+  generativeByMessageId?: Record<string, GenerativeMessagePayload>;
   followUps?: readonly string[];
   onRetryPrompt: (prompt: string) => Promise<void>;
   onEditUserPrompt?: (messageId: string, nextContent: string) => void;
@@ -29,41 +35,115 @@ export function ConversationThread({
   streamingMessageId = null,
   thinkingByMessageId = {},
   artifactByMessageId = {},
+  generativeByMessageId = {},
   followUps = [],
   onRetryPrompt,
   onEditUserPrompt,
   onSelectFollowUp,
   onOpenArtifact,
 }: ConversationThreadProps) {
+  const prefersReducedMotion = Boolean(useReducedMotion());
   const scrollRef = useRef<HTMLDivElement>(null);
+  const isNearBottomRef = useRef(true);
+  const rafRef = useRef<number | null>(null);
+  const prevMsgCountRef = useRef(conversation.messages.length);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [feedbackMap, setFeedbackMap] = useState<Record<string, "up" | "down">>({});
+  const [showScrollTop, setShowScrollTop] = useState(false);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const lastUserMessage = [...conversation.messages]
     .reverse()
     .find((m) => m.role === "user");
 
-  const scrollToBottom = useCallback((behavior: ScrollBehavior = "smooth") => {
+  const getScrollBehavior = useCallback(
+    (): ScrollBehavior => (prefersReducedMotion ? "auto" : "smooth"),
+    [prefersReducedMotion],
+  );
+
+  const scrollToTop = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior });
-  }, []);
+    el.scrollTo({ top: 0, behavior: getScrollBehavior() });
+  }, [getScrollBehavior]);
 
+  const scrollToBottom = useCallback(
+    (behavior?: ScrollBehavior) => {
+      const el = scrollRef.current;
+      if (!el) return;
+      isNearBottomRef.current = true;
+      setUnreadCount(0);
+      setShowScrollBottom(false);
+      el.scrollTo({
+        top: el.scrollHeight,
+        behavior: behavior ?? getScrollBehavior(),
+      });
+    },
+    [getScrollBehavior],
+  );
+
+  // Follow streaming or new messages ONLY when user is near bottom
   useEffect(() => {
     const el = scrollRef.current;
-    if (!el) return;
-    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    if (distanceFromBottom < 140 || isGenerating) {
+    const prevCount = prevMsgCountRef.current;
+    const nextCount = conversation.messages.length;
+    prevMsgCountRef.current = nextCount;
+
+    if (nextCount > prevCount) {
+      const newMessages = conversation.messages.slice(prevCount);
+      const hasNewAssistant = newMessages.some((m) => m.role === "assistant");
+      const hasNewUser = newMessages.some((m) => m.role === "user");
+
+      if (hasNewUser) {
+        // User just sent a prompt: follow to bottom
+        isNearBottomRef.current = true;
+        if (el) el.scrollTop = el.scrollHeight;
+        requestAnimationFrame(() => setUnreadCount(0));
+        return;
+      }
+
+      if (hasNewAssistant && !isNearBottomRef.current) {
+        const added = newMessages.filter((m) => m.role === "assistant").length;
+        requestAnimationFrame(() => setUnreadCount((c) => c + added));
+        return;
+      }
+    }
+
+    if (el && isNearBottomRef.current) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [conversation.messages, isGenerating]);
+  }, [conversation.messages, isGenerating, streamingMessageId]);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
 
   const handleScroll = () => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    setShowScrollBottom(distanceFromBottom > 120);
+    if (rafRef.current !== null) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      const el = scrollRef.current;
+      if (!el) return;
+      const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+      const nearBottom = distanceFromBottom <= 120;
+      isNearBottomRef.current = nearBottom;
+
+      const nextShowTop = el.scrollTop > 180;
+      const nextShowBottom = !nearBottom;
+
+      setShowScrollTop((prev) => (prev === nextShowTop ? prev : nextShowTop));
+      setShowScrollBottom((prev) =>
+        prev === nextShowBottom ? prev : nextShowBottom,
+      );
+      if (nearBottom) {
+        setUnreadCount((prev) => (prev === 0 ? prev : 0));
+      }
+    });
   };
 
   const handleCopy = async (id: string, text: string) => {
@@ -100,10 +180,56 @@ export function ConversationThread({
         className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-10"
       >
         <div className="mx-auto w-full max-w-[820px] space-y-5">
-          <div className="flex items-center justify-between gap-3 border-b border-nx-border/65 pb-3">
-            <h1 className="truncate font-heading text-base font-semibold text-nx-text-primary">
-              {conversation.title}
-            </h1>
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-nx-border/65 pb-3">
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate font-heading text-base font-semibold text-nx-text-primary">
+                {conversation.title}
+              </h1>
+              {conversation.messages.length > 0 && conversation.publicChatId ? (
+                <div className="mt-1 flex items-center gap-1.5">
+                  <Badge
+                    variant="muted"
+                    size="sm"
+                    className="h-5 gap-1.5 whitespace-nowrap border border-nx-border/75 bg-nx-surface/70 px-2 font-mono text-[10.5px] font-normal text-nx-text-secondary"
+                  >
+                    <span className="shrink-0 whitespace-nowrap text-nx-text-muted">
+                      Chat ID
+                    </span>
+                    <span
+                      data-testid="conversation-public-chat-id"
+                      className="max-w-[132px] truncate text-nx-text-primary sm:max-w-[300px]"
+                    >
+                      {conversation.publicChatId}
+                    </span>
+                  </Badge>
+
+                  <Tooltip
+                    content={
+                      copiedId === "chat-id"
+                        ? "Copied"
+                        : "Copy conversation ID"
+                    }
+                    position="bottom"
+                  >
+                    <button
+                      type="button"
+                      data-testid="copy-chat-id-btn"
+                      aria-label="Copy conversation ID"
+                      onClick={() =>
+                        void handleCopy("chat-id", conversation.publicChatId)
+                      }
+                      className="inline-flex size-5 cursor-pointer items-center justify-center rounded-md border border-nx-border/70 bg-nx-surface/70 text-nx-text-secondary transition-colors hover:border-nx-accent/55 hover:text-nx-accent focus-visible:outline-2 focus-visible:outline-nx-accent"
+                    >
+                      <AnimatedIcon
+                        name={copiedId === "chat-id" ? "check" : "copy"}
+                        size={11}
+                        animated={false}
+                      />
+                    </button>
+                  </Tooltip>
+                </div>
+              ) : null}
+            </div>
             <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
@@ -130,19 +256,32 @@ export function ConversationThread({
                   <ConversationMessage
                     key={msg.id}
                     message={msg}
+                    conversationPublicChatId={conversation.publicChatId}
+                    conversationTitle={conversation.title}
                     isStreaming={streamingMessageId === msg.id}
                     thinkingTrace={thinkingByMessageId[msg.id]}
                     artifact={artifact}
+                    generative={generativeByMessageId[msg.id]}
                     isGenerating={isGenerating}
                     isCopied={copiedId === msg.id}
                     feedback={feedbackMap[msg.id]}
                     onCopy={(id, content) => void handleCopy(id, content)}
                     onRegenerate={
                       lastUserMessage
-                        ? () => void onRetryPrompt(lastUserMessage.content)
+                        ? () => {
+                            if (onEditUserPrompt) {
+                              onEditUserPrompt(
+                                lastUserMessage.id,
+                                lastUserMessage.content,
+                              );
+                            } else {
+                              void onRetryPrompt(lastUserMessage.content);
+                            }
+                          }
                         : undefined
                     }
                     onEditUserPrompt={onEditUserPrompt}
+                    onSelectPrompt={onSelectFollowUp}
                     onFeedback={(id, val) =>
                       setFeedbackMap((prev) => ({ ...prev, [id]: val }))
                     }
@@ -168,23 +307,13 @@ export function ConversationThread({
         </div>
       </div>
 
-      {showScrollBottom ? (
-        <button
-          type="button"
-          onClick={() => scrollToBottom("smooth")}
-          aria-label="Scroll to bottom"
-          data-testid="scroll-to-bottom-btn"
-          className="nx-glass-pill absolute bottom-4 right-6 z-20 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-nx-border-strong px-3 py-1.5 text-[11.5px] font-medium text-nx-text-primary shadow-lg hover:border-nx-accent/60"
-        >
-          <AnimatedIcon
-            name="chevron-down"
-            size={13}
-            animated={false}
-            className="text-nx-accent"
-          />
-          <span>Latest</span>
-        </button>
-      ) : null}
+      <ChatScrollNavigation
+        showScrollTop={showScrollTop}
+        showScrollBottom={showScrollBottom}
+        unreadCount={unreadCount}
+        onScrollToTop={scrollToTop}
+        onScrollToBottom={() => scrollToBottom()}
+      />
     </div>
   );
 }

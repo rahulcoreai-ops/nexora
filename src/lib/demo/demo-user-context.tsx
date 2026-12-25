@@ -6,11 +6,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import type { ChatToolId } from "@/components/dashboard/chat/chat-types";
 import type { ChatMessage, ConversationRecord } from "@/lib/dashboard/types";
+import { generatePublicChatId } from "@/lib/demo/chat-id";
 import { DEMO_CUSTOMER_ID, DEMO_DATASET_VERSION } from "@/lib/demo/demo-data";
 import {
   getDemoAchievementsForUser,
@@ -44,6 +46,7 @@ import {
 } from "@/lib/demo/demo-data-utils";
 
 export const DEMO_LOCAL_STORAGE_KEY = "nexora.demo.state.v1";
+export const DEMO_SSR_REFERENCE_NOW_MS = Date.parse("2026-12-25T12:00:00.000Z");
 
 export const isDemoSwitcherAllowed =
   process.env.NODE_ENV !== "production" ||
@@ -51,7 +54,11 @@ export const isDemoSwitcherAllowed =
 
 function buildDefaultOverlay(userId: string): PersistedUserDemoOverlay {
   return {
-    conversations: getDemoConversationsForUser(userId, Date.now(), true),
+    conversations: getDemoConversationsForUser(
+      userId,
+      DEMO_SSR_REFERENCE_NOW_MS,
+      true,
+    ),
     notifications: getDemoNotificationsForUser(userId),
     preferences: getDemoPreferencesForUser(userId) ?? {
       userId,
@@ -98,6 +105,12 @@ export interface DemoUserContextValue {
   sendDemoMessage: (
     conversationId: string,
     prompt: string,
+    modelId?: string,
+  ) => ConversationRecord | null;
+  editDemoUserMessage: (
+    conversationId: string,
+    messageId: string,
+    nextContent: string,
     modelId?: string,
   ) => ConversationRecord | null;
   renameDemoConversation: (conversationId: string, title: string) => void;
@@ -149,30 +162,41 @@ export function DemoUserProvider({
     [allUsers],
   );
   const fallbackUserId = resolveDemoUserId(initialUserId);
+  const hasHydratedRef = useRef(false);
 
-  const [storageState, setStorageState] = useState<PersistedDemoStorage>(() => {
-    if (typeof window !== "undefined") {
+  // Deterministic initial snapshot shared by SSR and initial client render (prevents hydration mismatch)
+  const [storageState, setStorageState] = useState<PersistedDemoStorage>(() => ({
+    version: DEMO_DATASET_VERSION,
+    activeUserId: fallbackUserId,
+    overlaysByUser: {
+      [fallbackUserId]: buildDefaultOverlay(fallbackUserId),
+    },
+  }));
+
+  // Hydrate persisted client-only localStorage state safely after mount
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
       const restored = sanitizeLocalDemoStorage(
         window.localStorage.getItem(DEMO_LOCAL_STORAGE_KEY),
         DEMO_DATASET_VERSION,
         validUserIds,
         fallbackUserId,
       );
+      hasHydratedRef.current = true;
       if (restored) {
-        return restored;
+        setStorageState(restored);
       }
-    }
-    return {
-      version: DEMO_DATASET_VERSION,
-      activeUserId: fallbackUserId,
-      overlaysByUser: {
-        [fallbackUserId]: buildDefaultOverlay(fallbackUserId),
-      },
+    });
+    return () => {
+      cancelled = true;
     };
-  });
+  }, [fallbackUserId, validUserIds]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !hasHydratedRef.current) return;
     try {
       window.localStorage.setItem(
         DEMO_LOCAL_STORAGE_KEY,
@@ -330,8 +354,14 @@ export function DemoUserProvider({
         addedCredits = 10;
       }
 
+      const existingPublicIds = new Set(
+        activeOverlay.conversations.map((c) => c.publicChatId),
+      );
+      const publicChatId = generatePublicChatId(existingPublicIds);
+
       const record: ConversationRecord = {
         id,
+        publicChatId,
         userId: activeUserId,
         title: cleanTitle,
         pinned: false,
@@ -356,7 +386,7 @@ export function DemoUserProvider({
 
       return record;
     },
-    [activeUserId, updateActiveOverlay],
+    [activeUserId, activeOverlay.conversations, updateActiveOverlay],
   );
 
   const sendDemoMessage = useCallback(
@@ -416,6 +446,73 @@ export function DemoUserProvider({
       return updatedRecord;
     },
     [activeUserId, updateActiveOverlay],
+  );
+
+  const editDemoUserMessage = useCallback(
+    (
+      conversationId: string,
+      messageId: string,
+      nextContent: string,
+      modelId?: string,
+    ): ConversationRecord | null => {
+      const clean = nextContent.trim();
+      if (!clean) return null;
+
+      const targetConv = activeOverlay.conversations.find(
+        (conv) => conv.id === conversationId && conv.userId === activeUserId,
+      );
+      if (!targetConv) return null;
+
+      const msgIndex = targetConv.messages.findIndex(
+        (m) => m.id === messageId && m.role === "user",
+      );
+      if (msgIndex === -1) return null;
+
+      const now = new Date().toISOString();
+      const existingUserMsg = targetConv.messages[msgIndex];
+      const resolvedModelId =
+        modelId ?? existingUserMsg.modelId ?? "nexora-adaptive";
+      const assistantId = `${conversationId}-m-${Date.now()}-a`;
+
+      const nextMessages: ChatMessage[] = [
+        ...targetConv.messages.slice(0, msgIndex),
+        {
+          ...existingUserMsg,
+          content: clean,
+          createdAt: now,
+          status: "complete",
+          modelId: resolvedModelId,
+        },
+        {
+          id: assistantId,
+          role: "assistant",
+          content:
+            "Frontend Demo Mode: Message saved to local demo state. Live AI inference is not connected in this frontend-only phase.",
+          createdAt: now,
+          status: "backend-unconfigured",
+          modelId: resolvedModelId,
+        },
+      ];
+
+      const updatedRecord: ConversationRecord = {
+        ...targetConv,
+        updatedAt: now,
+        messages: nextMessages,
+      };
+
+      updateActiveOverlay((prev) => ({
+        ...prev,
+        conversations: prev.conversations.map((conv) =>
+          conv.id === conversationId && conv.userId === activeUserId
+            ? updatedRecord
+            : conv,
+        ),
+        extraCreditsUsed: prev.extraCreditsUsed + 10,
+      }));
+
+      return updatedRecord;
+    },
+    [activeOverlay.conversations, activeUserId, updateActiveOverlay],
   );
 
   const renameDemoConversation = useCallback(
@@ -609,6 +706,7 @@ export function DemoUserProvider({
       getConversationTool,
       setConversationTool,
       sendDemoMessage,
+      editDemoUserMessage,
       renameDemoConversation,
       togglePinDemoConversation,
       archiveDemoConversation,
@@ -638,6 +736,7 @@ export function DemoUserProvider({
       getConversationTool,
       setConversationTool,
       sendDemoMessage,
+      editDemoUserMessage,
       renameDemoConversation,
       togglePinDemoConversation,
       archiveDemoConversation,

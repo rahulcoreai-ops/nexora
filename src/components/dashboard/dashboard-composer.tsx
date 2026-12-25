@@ -23,8 +23,11 @@ interface DashboardComposerProps {
   onSelectModel: (modelId: string) => void;
   selectedToolId?: ChatToolId | null;
   onSelectTool?: (toolId: ChatToolId | null) => void;
-  onOpenImageStudio?: () => void;
 }
+
+const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+const SUPPORTED_ATTACHMENT_EXT_RE =
+  /\.(png|jpe?g|webp|gif|svg|pdf|txt|md|csv|json|ts|tsx|js|jsx|py|sql|html|css|docx)$/i;
 
 function classifyAttachment(file: File): DemoAttachment["kind"] {
   if (file.type.startsWith("image/")) return "image";
@@ -33,6 +36,13 @@ function classifyAttachment(file: File): DemoAttachment["kind"] {
     return "code";
   }
   return "document";
+}
+
+function isSupportedAttachment(file: File): boolean {
+  if (file.type.startsWith("image/") || file.type === "application/pdf" || file.type.startsWith("text/")) {
+    return true;
+  }
+  return SUPPORTED_ATTACHMENT_EXT_RE.test(file.name);
 }
 
 export function DashboardComposer({
@@ -45,7 +55,6 @@ export function DashboardComposer({
   onSelectModel,
   selectedToolId = null,
   onSelectTool,
-  onOpenImageStudio,
 }: DashboardComposerProps) {
   const composerRootRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -55,7 +64,64 @@ export function DashboardComposer({
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [modelOpen, setModelOpen] = useState(false);
   const [voiceActive, setVoiceActive] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  const processIncomingFiles = (files: File[]) => {
+    if (files.length === 0) return;
+    const next: DemoAttachment[] = files.map((file, idx) => {
+      const kind = classifyAttachment(file);
+      const id = `att-${Date.now()}-${idx}`;
+      if (!isSupportedAttachment(file)) {
+        return {
+          id,
+          name: file.name,
+          mimeType: file.type || "application/octet-stream",
+          sizeBytes: file.size,
+          kind,
+          status: "failed",
+          errorMessage: "Unsupported file type",
+        };
+      }
+      if (file.size > MAX_ATTACHMENT_BYTES) {
+        return {
+          id,
+          name: file.name,
+          mimeType: file.type || "application/octet-stream",
+          sizeBytes: file.size,
+          kind,
+          status: "failed",
+          errorMessage: "Exceeds 10 MB limit",
+        };
+      }
+      return {
+        id,
+        name: file.name,
+        mimeType: file.type || "application/octet-stream",
+        sizeBytes: file.size,
+        kind,
+        status: "pending",
+        previewUrl:
+          kind === "image" && typeof URL.createObjectURL === "function"
+            ? URL.createObjectURL(file)
+            : undefined,
+      };
+    });
+
+    setAttachments((prev) => [...prev, ...next]);
+    const readyIds = new Set(
+      next.filter((a) => a.status === "pending").map((a) => a.id),
+    );
+    if (readyIds.size > 0) {
+      window.setTimeout(() => {
+        setAttachments((prev) =>
+          prev.map((a) =>
+            readyIds.has(a.id) ? { ...a, status: "ready" } : a,
+          ),
+        );
+      }, 120);
+    }
+  };
 
   const activeModel =
     DASHBOARD_MODELS.find((m) => m.id === selectedModelId) ?? DASHBOARD_MODELS[0];
@@ -104,11 +170,12 @@ export function DashboardComposer({
       return;
     }
     setValidationError(null);
-    const currentAttachments = [...attachments];
+    const readyAttachments = attachments.filter((a) => a.status !== "failed");
+    setValidationError(null);
     setAttachments([]);
     await onSubmit(trimmed, {
       toolId: selectedToolId,
-      attachments: currentAttachments,
+      attachments: readyAttachments,
     });
   };
 
@@ -146,7 +213,24 @@ export function DashboardComposer({
       <div
         ref={composerRootRef}
         data-testid="dashboard-composer"
-        className="nx-auth-card-glass rounded-[22px] p-3 transition-[border-color,box-shadow] duration-150 focus-within:border-nx-accent/65 sm:p-4"
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (!isDragging) setIsDragging(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+            setIsDragging(false);
+          }
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragging(false);
+          const files = Array.from(e.dataTransfer?.files ?? []);
+          processIncomingFiles(files);
+        }}
+        className={`nx-auth-card-glass rounded-[22px] p-3 transition-[border-color,box-shadow] duration-150 focus-within:border-nx-accent/65 sm:p-4 ${
+          isDragging ? "border-dashed border-nx-accent bg-nx-accent/5" : ""
+        }`}
       >
         {activeTool ? (
           <div className="mb-2 flex items-center gap-2">
@@ -181,6 +265,19 @@ export function DashboardComposer({
           className="max-h-[168px] min-h-[42px] w-full resize-none bg-transparent px-1.5 py-1 text-[14px] leading-[1.55] text-nx-text-primary placeholder:text-nx-text-muted focus:outline-none"
         />
 
+        {value.length > 0 ? (
+          <div className="flex justify-end px-1.5">
+            <span
+              data-testid="composer-char-count"
+              className={`font-mono text-[10px] ${
+                value.length > 15_000 ? "text-red-400" : "text-nx-text-muted"
+              }`}
+            >
+              {value.length.toLocaleString()} / 16,000
+            </span>
+          </div>
+        ) : null}
+
         <input
           ref={fileInputRef}
           type="file"
@@ -189,28 +286,12 @@ export function DashboardComposer({
           aria-label="Upload file attachment"
           onChange={(e) => {
             const files = Array.from(e.target.files ?? []);
-            if (files.length > 0) {
-              const next: DemoAttachment[] = files.map((file, idx) => {
-                const kind = classifyAttachment(file);
-                return {
-                  id: `att-${Date.now()}-${idx}`,
-                  name: file.name,
-                  mimeType: file.type || "application/octet-stream",
-                  sizeBytes: file.size,
-                  kind,
-                  previewUrl:
-                    kind === "image" && typeof URL.createObjectURL === "function"
-                      ? URL.createObjectURL(file)
-                      : undefined,
-                };
-              });
-              setAttachments((prev) => [...prev, ...next]);
-            }
+            processIncomingFiles(files);
             e.target.value = "";
           }}
         />
 
-        <div className="mt-2 flex items-center justify-between gap-2 pt-1">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 pt-1 sm:gap-2">
           {/* Left Controls */}
           <div className="relative flex items-center gap-1">
             <button
@@ -301,9 +382,6 @@ export function DashboardComposer({
                       onClick={() => {
                         setToolMenuOpen(false);
                         onSelectTool?.(tool.id);
-                        if (tool.id === "image-generation" && onOpenImageStudio) {
-                          onOpenImageStudio();
-                        }
                       }}
                       className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${
                         isActive
@@ -365,7 +443,7 @@ export function DashboardComposer({
                 animated={false}
                 className="text-nx-accent"
               />
-              <span className="max-w-[110px] truncate">{activeModel.label}</span>
+              <span className="max-w-[76px] truncate sm:max-w-[110px]">{activeModel.label}</span>
               <AnimatedIcon name="chevron-down" size={12} animated={false} />
             </button>
 

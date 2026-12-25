@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "vayu-ui": {
+      "command": "npx",
+      "args": ["-y", "vayu-ui-mcp"]
+    }
+  }
+}

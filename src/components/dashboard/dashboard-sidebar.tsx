@@ -10,6 +10,7 @@ import type {
   ConversationRecord,
   CustomerUsageSnapshot,
 } from "@/lib/dashboard/types";
+import { Tooltip } from "@/ui/components/Tooltip";
 
 interface DashboardSidebarProps {
   conversations: ConversationRecord[];
@@ -73,6 +74,9 @@ export function DashboardSidebar({
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<ConversationRecord | null>(
+    null,
+  );
 
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -82,11 +86,21 @@ export function DashboardSidebar({
   }, [searchInput]);
 
   useEffect(() => {
-    if (!menuOpenId) return;
+    if (!menuOpenId && !deleteTarget) return;
     const onDocClick = () => setMenuOpenId(null);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenuOpenId(null);
+        setDeleteTarget(null);
+      }
+    };
     document.addEventListener("click", onDocClick);
-    return () => document.removeEventListener("click", onDocClick);
-  }, [menuOpenId]);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("click", onDocClick);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpenId, deleteTarget]);
 
   const filtered = useMemo(() => {
     const base = debouncedQuery
@@ -142,23 +156,7 @@ export function DashboardSidebar({
             ) : null}
           </Link>
 
-          {!isMobileDrawer ? (
-            <button
-              type="button"
-              data-testid="sidebar-collapse-btn"
-              onClick={onToggleCollapse}
-              aria-label={isCompact ? "Expand sidebar" : "Collapse sidebar"}
-              title={isCompact ? "Expand sidebar" : "Collapse sidebar"}
-              className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-nx-border-strong/80 bg-nx-bg-secondary/75 text-nx-text-secondary transition-colors hover:border-nx-accent/55 hover:text-nx-text-primary focus-visible:outline-2 focus-visible:outline-nx-accent"
-            >
-              <AnimatedIcon
-                name="arrow-right"
-                size={14}
-                animated={false}
-                className={isCompact ? "" : "rotate-180"}
-              />
-            </button>
-          ) : (
+          {isMobileDrawer ? (
             <button
               type="button"
               onClick={onCloseMobile}
@@ -167,7 +165,7 @@ export function DashboardSidebar({
             >
               <AnimatedIcon name="x" size={14} animated={false} />
             </button>
-          )}
+          ) : null}
         </div>
 
         {/* New Chat Button */}
@@ -401,9 +399,9 @@ export function DashboardSidebar({
                               <button
                                 type="button"
                                 role="menuitem"
-                                onClick={async () => {
+                                onClick={() => {
                                   setMenuOpenId(null);
-                                  await onDeleteConversation(conv.id);
+                                  setDeleteTarget(conv);
                                 }}
                                 className="flex w-full cursor-pointer items-center rounded-lg px-2.5 py-1.5 text-left text-[11.5px] text-red-400 hover:bg-nx-surface"
                               >
@@ -524,9 +522,54 @@ export function DashboardSidebar({
         data-testid="dashboard-sidebar"
         data-collapsed={collapsed ? "true" : "false"}
         style={{ width: collapsed ? 72 : 300 }}
-        className="hidden shrink-0 border-r border-nx-border/80 transition-[width] duration-200 ease-out lg:block xl:w-[320px]"
+        className="relative hidden shrink-0 border-r border-nx-border/80 transition-[width] duration-200 ease-out lg:block xl:w-[320px]"
       >
         {renderSidebarBody(false)}
+
+        <div className="absolute left-full top-[21px] z-40 -translate-x-1/2">
+          <Tooltip
+            content={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            position="right"
+          >
+            <button
+              type="button"
+              data-testid="sidebar-collapse-btn"
+              onClick={onToggleCollapse}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!collapsed}
+              className={`inline-flex h-[22px] w-[32px] cursor-pointer items-center justify-center gap-1.5 rounded-full border border-nx-border-strong/85 bg-nx-surface/90 shadow-sm backdrop-blur-xl hover:border-nx-accent/65 hover:bg-nx-surface-elevated/95 hover:shadow-[0_0_14px_-4px_var(--nx-accent-glow)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nx-accent ${
+                prefersReducedMotion
+                  ? ""
+                  : "transition-[background-color,border-color,box-shadow,transform] duration-150 hover:scale-[1.06] active:scale-[0.94]"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                data-testid="sidebar-dot-red"
+                data-active={collapsed ? "true" : "false"}
+                className={`size-1.5 rounded-full ${
+                  prefersReducedMotion ? "" : "transition-all duration-150"
+                } ${
+                  collapsed
+                    ? "scale-110 bg-[#E06C6C] shadow-[0_0_8px_rgba(224,108,108,0.65)]"
+                    : "scale-95 bg-nx-text-muted/30"
+                }`}
+              />
+              <span
+                aria-hidden="true"
+                data-testid="sidebar-dot-green"
+                data-active={!collapsed ? "true" : "false"}
+                className={`size-1.5 rounded-full ${
+                  prefersReducedMotion ? "" : "transition-all duration-150"
+                } ${
+                  !collapsed
+                    ? "scale-110 bg-nx-accent shadow-[0_0_8px_var(--nx-accent-glow)]"
+                    : "scale-95 bg-nx-text-muted/30"
+                }`}
+              />
+            </button>
+          </Tooltip>
+        </div>
       </aside>
 
       {/* Mobile Drawer */}
@@ -559,6 +602,53 @@ export function DashboardSidebar({
           </motion.div>
         ) : null}
       </AnimatePresence>
+
+      {deleteTarget ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Delete conversation confirmation"
+          data-testid="sidebar-delete-modal"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDeleteTarget(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+        >
+          <div className="nx-auth-card-glass w-full max-w-sm rounded-2xl p-5 shadow-2xl">
+            <h2 className="font-heading text-[15px] font-semibold text-nx-text-primary">
+              Delete conversation?
+            </h2>
+            <p className="mt-1.5 text-[12.5px] leading-relaxed text-nx-text-secondary">
+              This will remove{" "}
+              <span className="font-medium text-nx-text-primary">
+                &ldquo;{deleteTarget.title}&rdquo;
+              </span>{" "}
+              from your local workspace history.
+            </p>
+            <div className="mt-4 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="cursor-pointer rounded-full border border-nx-border-strong px-3.5 py-1.5 text-[12px] text-nx-text-secondary hover:text-nx-text-primary focus-visible:outline-2 focus-visible:outline-nx-accent"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                data-testid="sidebar-confirm-delete-btn"
+                onClick={async () => {
+                  const target = deleteTarget;
+                  setDeleteTarget(null);
+                  await onDeleteConversation(target.id);
+                }}
+                className="cursor-pointer rounded-full bg-red-500/90 px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-red-500 focus-visible:outline-2 focus-visible:outline-nx-accent"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }

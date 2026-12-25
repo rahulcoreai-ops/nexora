@@ -464,9 +464,18 @@ describe("NEXORA Customer Dashboard Phase 1", () => {
     fireEvent.click(screen.getByTestId("composer-tool-code"));
     expect(screen.getByTestId("active-composer-tool").textContent).toContain("Code");
 
-    // Open Image Generation Studio via Tools menu
+    // Select Image Generation tool, submit a prompt -> transitions to conversation & opens Image Generation Studio
     fireEvent.click(screen.getByTestId("composer-tools-btn"));
     fireEvent.click(screen.getByTestId("composer-tool-image-generation"));
+    expect(screen.getByTestId("active-composer-tool").textContent).toContain(
+      "Image Generation",
+    );
+    expect(screen.queryByTestId("image-generation-panel")).toBeNull();
+    const imgInput = screen.getByLabelText("Message NEXORA");
+    fireEvent.change(imgInput, {
+      target: { value: "Obsidian glass workspace concept" },
+    });
+    fireEvent.keyDown(imgInput, { key: "Enter", shiftKey: false });
     expect(screen.getByTestId("image-generation-panel")).toBeTruthy();
 
     // Inspect image in Artifact Panel and close it
@@ -563,5 +572,306 @@ describe("NEXORA Customer Dashboard Phase 1", () => {
     );
     fireEvent.click(screen.getByTestId("new-chat-btn"));
     expect(screen.queryByTestId("active-composer-tool")).toBeNull();
+  });
+
+  it("generates UUID v4 publicChatIds, displays Chat ID pill only in active conversations, and rejects invalid/cross-user IDs", async () => {
+    const { generatePublicChatId, isValidPublicChatId } = await import(
+      "@/lib/demo/chat-id"
+    );
+    const { getDemoConversationById } = await import(
+      "@/lib/demo/demo-data-adapter"
+    );
+
+    const uuidV4Regex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+    // 1. CSPRNG UUID v4 uniqueness & format (no prefix, no userId/email leakage)
+    const ids = new Set<string>();
+    for (let i = 0; i < 50; i += 1) {
+      const id = generatePublicChatId(ids);
+      expect(isValidPublicChatId(id)).toBe(true);
+      expect(uuidV4Regex.test(id)).toBe(true);
+      expect(id.startsWith("nx_chat_")).toBe(false);
+      expect(id).not.toContain("rahul");
+      expect(id).not.toContain("demo-conv");
+      ids.add(id);
+    }
+    expect(ids.size).toBe(50);
+
+    // 2. Welcome screen has NO Chat ID pill
+    const { unmount } = render(
+      <NexoraProviders>
+        <DashboardWorkspaceApp
+          userName="Rahul Karmakar"
+          userEmail="rahul.coreai@gmail.com"
+        />
+      </NexoraProviders>,
+    );
+    expect(screen.queryByTestId("conversation-public-chat-id")).toBeNull();
+
+    // Open an existing conversation -> Chat ID pill + Copy button appear
+    fireEvent.click(screen.getByText("How to build an AI SaaS platform"));
+    const chatIdEl = screen.getByTestId("conversation-public-chat-id");
+    expect(isValidPublicChatId(chatIdEl.textContent ?? "")).toBe(true);
+    expect(screen.getByTestId("copy-chat-id-btn")).toBeTruthy();
+    unmount();
+
+    // 3. Cross-user isolation & invalid ID alert
+    const rahulConv = getDemoConversationById(
+      "demo-customer-rahul",
+      "demo-conv-01",
+    )!;
+    expect(
+      getDemoConversationById("demo-customer-alex", rahulConv.publicChatId),
+    ).toBeNull();
+
+    render(
+      <NexoraProviders>
+        <DashboardWorkspaceApp
+          userName="Rahul Karmakar"
+          userEmail="rahul.coreai@gmail.com"
+          initialConversationId="00000000-0000-4000-8000-000000000000"
+        />
+      </NexoraProviders>,
+    );
+    expect(screen.getByTestId("chat-not-found-alert")).toBeTruthy();
+  });
+
+  it("supports user message Copy, Share (navigator.share + clipboard fallback), Edit + Cancel, Edit + Save & Resend without duplicate conversation, and mobile menu dismissal", async () => {
+    Element.prototype.scrollTo = vi.fn();
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: writeTextMock },
+      configurable: true,
+    });
+    const shareMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", {
+      value: shareMock,
+      configurable: true,
+    });
+
+    const { getDemoConversationById } = await import(
+      "@/lib/demo/demo-data-adapter"
+    );
+    const conv = getDemoConversationById("demo-customer-rahul", "demo-conv-01")!;
+    const firstUserMsg = conv.messages.find((m) => m.role === "user")!;
+
+    render(
+      <NexoraProviders>
+        <DashboardWorkspaceApp
+          userName="Rahul Karmakar"
+          userEmail="rahul.coreai@gmail.com"
+          initialConversation={conv}
+        />
+      </NexoraProviders>,
+    );
+
+    // Select a tool so we can verify selectedTool is preserved across Edit & Resend
+    fireEvent.click(screen.getByTestId("composer-tools-btn"));
+    fireEvent.click(screen.getByTestId("composer-tool-deep-research"));
+    expect(screen.getByTestId("active-composer-tool").textContent).toContain(
+      "Deep Research",
+    );
+
+    const actionsContainer = screen.getByTestId(
+      `user-message-actions-${firstUserMsg.id}`,
+    );
+    expect(actionsContainer).toBeTruthy();
+
+    // Copy action
+    const copyBtns = screen.getAllByRole("button", { name: "Copy message" });
+    fireEvent.click(copyBtns[0]);
+    expect(writeTextMock).toHaveBeenCalledWith(firstUserMsg.content);
+
+    // Share action via navigator.share
+    const shareBtns = screen.getAllByRole("button", { name: "Share message" });
+    fireEvent.click(shareBtns[0]);
+    await waitFor(() => {
+      expect(shareMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          text: firstUserMsg.content,
+          url: expect.stringContaining(`/dashboard/chat/${conv.publicChatId}`),
+        }),
+      );
+    });
+
+    // Share fallback to clipboard when navigator.share is unavailable
+    Object.defineProperty(navigator, "share", {
+      value: undefined,
+      configurable: true,
+    });
+    fireEvent.click(shareBtns[0]);
+    await waitFor(() => {
+      expect(writeTextMock).toHaveBeenCalledWith(
+        expect.stringContaining(`/dashboard/chat/${conv.publicChatId}`),
+      );
+    });
+
+    // Mobile ... menu open & Escape dismissal
+    const mobileMenuBtn = screen.getByTestId(
+      `user-message-mobile-menu-btn-${firstUserMsg.id}`,
+    );
+    fireEvent.click(mobileMenuBtn);
+    expect(
+      screen.getByTestId(`user-message-mobile-menu-${firstUserMsg.id}`),
+    ).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(
+      screen.queryByTestId(`user-message-mobile-menu-${firstUserMsg.id}`),
+    ).toBeNull();
+
+    // Edit + Cancel restores original prompt
+    const editBtns = screen.getAllByRole("button", { name: "Edit message" });
+    fireEvent.click(editBtns[0]);
+    const editInput = screen.getByLabelText("Edit prompt") as HTMLTextAreaElement;
+    fireEvent.change(editInput, { target: { value: "Temporary unsaved edit" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText(firstUserMsg.content)).toBeTruthy();
+    expect(screen.queryByText("Temporary unsaved edit")).toBeNull();
+
+    // Edit + Save & Resend updates prompt in place, removes stale replies, preserves publicChatId & tool
+    const initialCount = screen.getAllByText(conv.title).length;
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit message" })[0]);
+    const editInput2 = screen.getByLabelText("Edit prompt") as HTMLTextAreaElement;
+    fireEvent.change(editInput2, {
+      target: { value: "Updated prompt for AI SaaS architecture" },
+    });
+    fireEvent.submit(editInput2.closest("form")!);
+
+    await waitFor(() => {
+      expect(
+        screen.getAllByText("Updated prompt for AI SaaS architecture").length,
+      ).toBeGreaterThanOrEqual(1);
+    });
+    expect(screen.queryByText(firstUserMsg.content)).toBeNull();
+    expect(screen.getByTestId("conversation-public-chat-id").textContent).toBe(
+      conv.publicChatId,
+    );
+    expect(screen.getByTestId("active-composer-tool").textContent).toContain(
+      "Deep Research",
+    );
+    expect(screen.getAllByText(conv.title).length).toBe(initialCount);
+  });
+
+  it("renders tool-specific Generative UI payloads (Deep Research citations/plan/insights, Code diff/approval state transitions)", async () => {
+    Element.prototype.scrollTo = vi.fn();
+
+    render(
+      <NexoraProviders>
+        <DashboardWorkspaceApp
+          userName="Rahul Karmakar"
+          userEmail="rahul.coreai@gmail.com"
+        />
+      </NexoraProviders>,
+    );
+
+    // 1. Select Deep Research and submit prompt
+    fireEvent.click(screen.getByTestId("composer-tools-btn"));
+    fireEvent.click(screen.getByTestId("composer-tool-deep-research"));
+    const input = screen.getByLabelText("Message NEXORA");
+    fireEvent.change(input, {
+      target: { value: "Evaluate multi-agent orchestration patterns" },
+    });
+    fireEvent.keyDown(input, { key: "Enter", shiftKey: false });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("tool-execution-deep-research")).toBeTruthy();
+      expect(screen.getByTestId("task-plan-card")).toBeTruthy();
+      expect(screen.getByTestId("research-citations-panel")).toBeTruthy();
+      expect(screen.getByTestId("insight-cards")).toBeTruthy();
+    });
+
+    // Click citation [2] and verify detail card updates
+    fireEvent.click(screen.getByTestId("citation-chip-2"));
+    expect(screen.getByTestId("citation-detail-card").textContent).toContain(
+      "Workflow Determinism & Human Approval Patterns",
+    );
+
+    await waitFor(
+      () => {
+        expect(
+          screen.getAllByTestId("thinking-panel")[0].textContent,
+        ).toContain("Completed");
+      },
+      { timeout: 3000 },
+    );
+
+    // 2. Switch to Code tool and submit prompt -> DiffTable + ApprovalCard
+    fireEvent.click(screen.getByTestId("composer-tools-btn"));
+    fireEvent.click(screen.getByTestId("composer-tool-code"));
+    const input2 = screen.getByLabelText("Message NEXORA");
+    fireEvent.change(input2, {
+      target: { value: "Build a typed workspace planner" },
+    });
+    fireEvent.keyDown(input2, { key: "Enter", shiftKey: false });
+
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("tool-execution-code")).toBeTruthy();
+        expect(screen.getByTestId("diff-table")).toBeTruthy();
+      },
+      { timeout: 3000 },
+    );
+
+    const approveBtn = document.querySelector(
+      '[data-testid^="approval-approve-"]',
+    ) as HTMLButtonElement;
+    expect(approveBtn).toBeTruthy();
+    fireEvent.click(approveBtn);
+    const statusBadge = document.querySelector(
+      '[data-testid^="approval-status-"]',
+    );
+    expect(statusBadge?.textContent).toContain("Approved (Local UI State)");
+  });
+
+  it("supports upgraded ImageGenerationPanel with 8 styles, advanced parameters, compare variations, and Escape lightbox close", async () => {
+    const { ImageGenerationPanel } = await import(
+      "@/components/dashboard/chat/image-generation-panel"
+    );
+
+    render(
+      <ImageGenerationPanel
+        initialPrompt="Obsidian studio architecture"
+        onClose={vi.fn()}
+        onOpenArtifact={vi.fn()}
+      />,
+    );
+
+    // Verify all 8 style presets exist
+    const styleOptions = Array.from(
+      screen.getByLabelText("Style").querySelectorAll("option"),
+    ).map((o) => o.textContent);
+    expect(styleOptions).toEqual([
+      "Photorealistic",
+      "Editorial",
+      "Cinematic",
+      "Minimalist",
+      "Architectural",
+      "Illustration",
+      "Abstract",
+      "Product Photography",
+    ]);
+
+    // Toggle advanced parameters
+    fireEvent.click(screen.getByTestId("image-advanced-toggle"));
+    expect(screen.getByTestId("image-advanced-panel")).toBeTruthy();
+    expect(screen.getByLabelText(/Guidance Scale/i)).toBeTruthy();
+
+    // Generate 2 new previews -> Compare Variations becomes available
+    fireEvent.click(screen.getByTestId("image-generate-btn"));
+    await waitFor(() => {
+      expect(screen.getByTestId("image-compare-toggle")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("image-compare-toggle"));
+    expect(screen.getByTestId("image-compare-view")).toBeTruthy();
+
+    // Open lightbox and dismiss with Escape
+    const thumbBtn = screen.getAllByRole("button", {
+      name: /Open lightbox for/i,
+    })[0];
+    fireEvent.click(thumbBtn);
+    expect(screen.getByTestId("image-lightbox")).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("image-lightbox")).toBeNull();
   });
 });

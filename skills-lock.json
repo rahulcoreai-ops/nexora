@@ -14,6 +14,20 @@
       "source": "ibelick/skills",
       "sourceType": "github"
     },
+    "interface-design": {
+      "commit": "2f9be3206855bcb2d1d0af262c8bae25cba6658d",
+      "computedHash": "1491bb966a2c289550e0d6eb25c19b0570ead479240f6b2ba5766d94599ea744",
+      "skillPath": ".claude/skills/interface-design/SKILL.md",
+      "source": "Dammyjay93/interface-design",
+      "sourceType": "github"
+    },
+    "premium-frontend-director": {
+      "commit": "88b3446cda027e970455b1bc9b1a8b618e1c8ac2",
+      "computedHash": "86faddbd96341c7afdaf88e91e3efe52402fccf8031e29fc2a2f5c76115230c5",
+      "skillPath": "skills/premium-frontend-director/SKILL.md",
+      "source": "AVL05/premium-frontend-director",
+      "sourceType": "github"
+    },
     "ui-skills-root": {
       "commit": "9cbc21ecaadc099e4ba6478b051b615cbe9d066a",
       "computedHash": "1eb4241459d13315bb10930554de1ad20bf74568bd5d0f10f4cc0edee1b72439",

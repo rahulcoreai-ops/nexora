@@ -88,7 +88,8 @@
       "pinned": true,
       "archived": false,
       "createdAt": "2026-12-24T11:00:00.000Z",
-      "updatedAt": "2026-12-24T12:00:00.000Z"
+      "updatedAt": "2026-12-24T12:00:00.000Z",
+      "publicChatId": "d825b607-ecab-45ac-97f4-5f9a9abf686d"
     },
     {
       "id": "demo-conv-02",
@@ -99,7 +100,8 @@
       "pinned": true,
       "archived": false,
       "createdAt": "2026-12-24T08:00:00.000Z",
-      "updatedAt": "2026-12-24T09:00:00.000Z"
+      "updatedAt": "2026-12-24T09:00:00.000Z",
+      "publicChatId": "71a02662-6a5c-401b-be51-80067b4c0366"
     },
     {
       "id": "demo-conv-03",
@@ -110,7 +112,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-24T05:00:00.000Z",
-      "updatedAt": "2026-12-24T06:00:00.000Z"
+      "updatedAt": "2026-12-24T06:00:00.000Z",
+      "publicChatId": "cf178fc7-7545-4b44-8aeb-c30175d208af"
     },
     {
       "id": "demo-conv-04",
@@ -121,7 +124,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-23T09:00:00.000Z",
-      "updatedAt": "2026-12-23T10:00:00.000Z"
+      "updatedAt": "2026-12-23T10:00:00.000Z",
+      "publicChatId": "55582e42-05ce-4d6f-ab3b-488303e7b80b"
     },
     {
       "id": "demo-conv-05",
@@ -132,7 +136,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-23T05:00:00.000Z",
-      "updatedAt": "2026-12-23T06:00:00.000Z"
+      "updatedAt": "2026-12-23T06:00:00.000Z",
+      "publicChatId": "8b8520d1-6b49-4358-8f33-b65070ebf7ca"
     },
     {
       "id": "demo-conv-06",
@@ -143,7 +148,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-23T01:00:00.000Z",
-      "updatedAt": "2026-12-23T02:00:00.000Z"
+      "updatedAt": "2026-12-23T02:00:00.000Z",
+      "publicChatId": "f53268d0-c764-4848-a7ee-61d4d7da9036"
     },
     {
       "id": "demo-conv-07",
@@ -154,7 +160,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-22T01:00:00.000Z",
-      "updatedAt": "2026-12-22T02:00:00.000Z"
+      "updatedAt": "2026-12-22T02:00:00.000Z",
+      "publicChatId": "da198292-e5ac-4560-939e-88a19e7390d2"
     },
     {
       "id": "demo-conv-08",
@@ -165,7 +172,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-21T07:00:00.000Z",
-      "updatedAt": "2026-12-21T08:00:00.000Z"
+      "updatedAt": "2026-12-21T08:00:00.000Z",
+      "publicChatId": "68aa92bc-8ecf-470a-ae36-af320bd1f805"
     },
     {
       "id": "demo-conv-09",
@@ -176,7 +184,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-20T13:00:00.000Z",
-      "updatedAt": "2026-12-20T14:00:00.000Z"
+      "updatedAt": "2026-12-20T14:00:00.000Z",
+      "publicChatId": "b210cd53-2602-41f3-9349-3e2360342cb3"
     },
     {
       "id": "demo-conv-10",
@@ -187,7 +196,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-19T21:00:00.000Z",
-      "updatedAt": "2026-12-19T22:00:00.000Z"
+      "updatedAt": "2026-12-19T22:00:00.000Z",
+      "publicChatId": "d8d15e70-24aa-4279-80cf-9f5652a4e0c8"
     },
     {
       "id": "demo-conv-11",
@@ -198,7 +208,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-19T01:00:00.000Z",
-      "updatedAt": "2026-12-19T02:00:00.000Z"
+      "updatedAt": "2026-12-19T02:00:00.000Z",
+      "publicChatId": "01c857e1-2891-473f-b535-8f1f588b9288"
     },
     {
       "id": "demo-conv-12",
@@ -209,7 +220,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-18T07:00:00.000Z",
-      "updatedAt": "2026-12-18T08:00:00.000Z"
+      "updatedAt": "2026-12-18T08:00:00.000Z",
+      "publicChatId": "8fd878a2-d122-4849-9824-4ad299f1af49"
     },
     {
       "id": "demo-conv-13",
@@ -220,7 +232,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-15T19:00:00.000Z",
-      "updatedAt": "2026-12-15T20:00:00.000Z"
+      "updatedAt": "2026-12-15T20:00:00.000Z",
+      "publicChatId": "64f9c971-863a-442a-b7bb-32dea56a4889"
     },
     {
       "id": "demo-conv-14",
@@ -231,7 +244,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-14T13:00:00.000Z",
-      "updatedAt": "2026-12-14T14:00:00.000Z"
+      "updatedAt": "2026-12-14T14:00:00.000Z",
+      "publicChatId": "f00fa9e5-c989-4091-9f09-08e45aa8763b"
     },
     {
       "id": "demo-conv-15",
@@ -242,7 +256,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-12T21:00:00.000Z",
-      "updatedAt": "2026-12-12T22:00:00.000Z"
+      "updatedAt": "2026-12-12T22:00:00.000Z",
+      "publicChatId": "30bd069e-397e-46d9-b6d6-6712864c79fa"
     },
     {
       "id": "demo-conv-16",
@@ -253,7 +268,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-11T05:00:00.000Z",
-      "updatedAt": "2026-12-11T06:00:00.000Z"
+      "updatedAt": "2026-12-11T06:00:00.000Z",
+      "publicChatId": "d1c9d5b4-e36c-41d9-9dd8-1ec8c3948d8d"
     },
     {
       "id": "demo-conv-17",
@@ -264,7 +280,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-09T13:00:00.000Z",
-      "updatedAt": "2026-12-09T14:00:00.000Z"
+      "updatedAt": "2026-12-09T14:00:00.000Z",
+      "publicChatId": "bae91146-fccc-4d23-b37b-08196dd1989e"
     },
     {
       "id": "demo-conv-18",
@@ -275,7 +292,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-07T11:00:00.000Z",
-      "updatedAt": "2026-12-07T12:00:00.000Z"
+      "updatedAt": "2026-12-07T12:00:00.000Z",
+      "publicChatId": "f206dc00-3c96-4269-9285-1a66bc94c100"
     },
     {
       "id": "alex-conv-01",
@@ -286,7 +304,8 @@
       "pinned": true,
       "archived": false,
       "createdAt": "2026-12-24T10:00:00.000Z",
-      "updatedAt": "2026-12-24T11:00:00.000Z"
+      "updatedAt": "2026-12-24T11:00:00.000Z",
+      "publicChatId": "c1f36b43-9886-4ecd-893b-6dd444da6b38"
     },
     {
       "id": "alex-conv-02",
@@ -297,7 +316,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-23T11:00:00.000Z",
-      "updatedAt": "2026-12-23T12:00:00.000Z"
+      "updatedAt": "2026-12-23T12:00:00.000Z",
+      "publicChatId": "f173ecff-476f-4c22-9fdd-91890957d3e6"
     },
     {
       "id": "alex-conv-03",
@@ -308,7 +328,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-22T07:00:00.000Z",
-      "updatedAt": "2026-12-22T08:00:00.000Z"
+      "updatedAt": "2026-12-22T08:00:00.000Z",
+      "publicChatId": "939b823e-53c7-4990-89e4-399e74674e7c"
     },
     {
       "id": "alex-conv-04",
@@ -319,7 +340,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-20T09:00:00.000Z",
-      "updatedAt": "2026-12-20T10:00:00.000Z"
+      "updatedAt": "2026-12-20T10:00:00.000Z",
+      "publicChatId": "69d96314-92c6-4564-b5fa-1bb72cb69712"
     },
     {
       "id": "alex-conv-05",
@@ -330,7 +352,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-16T05:00:00.000Z",
-      "updatedAt": "2026-12-16T06:00:00.000Z"
+      "updatedAt": "2026-12-16T06:00:00.000Z",
+      "publicChatId": "2d773b69-31c1-47c1-8550-61859206a90c"
     },
     {
       "id": "sophia-conv-01",
@@ -341,7 +364,8 @@
       "pinned": true,
       "archived": false,
       "createdAt": "2026-12-24T12:00:00.000Z",
-      "updatedAt": "2026-12-24T13:00:00.000Z"
+      "updatedAt": "2026-12-24T13:00:00.000Z",
+      "publicChatId": "3aed3a78-6b39-4545-bbca-70aee2961396"
     },
     {
       "id": "sophia-conv-02",
@@ -352,7 +376,8 @@
       "pinned": true,
       "archived": false,
       "createdAt": "2026-12-23T12:00:00.000Z",
-      "updatedAt": "2026-12-23T13:00:00.000Z"
+      "updatedAt": "2026-12-23T13:00:00.000Z",
+      "publicChatId": "7a8921b6-6824-4457-9959-73dd0a2d32ec"
     },
     {
       "id": "sophia-conv-03",
@@ -363,7 +388,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-21T13:00:00.000Z",
-      "updatedAt": "2026-12-21T14:00:00.000Z"
+      "updatedAt": "2026-12-21T14:00:00.000Z",
+      "publicChatId": "611aae9f-e452-4301-9d3a-f5e8e0f224cf"
     },
     {
       "id": "sophia-conv-04",
@@ -374,7 +400,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-19T13:00:00.000Z",
-      "updatedAt": "2026-12-19T14:00:00.000Z"
+      "updatedAt": "2026-12-19T14:00:00.000Z",
+      "publicChatId": "80328842-a7c0-4409-92cb-e5b5d95c9f4b"
     },
     {
       "id": "sophia-conv-05",
@@ -385,7 +412,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-15T09:00:00.000Z",
-      "updatedAt": "2026-12-15T10:00:00.000Z"
+      "updatedAt": "2026-12-15T10:00:00.000Z",
+      "publicChatId": "e1bfe26b-0c28-4e0d-a798-71cf7434eb9f"
     },
     {
       "id": "arjun-conv-01",
@@ -396,7 +424,8 @@
       "pinned": true,
       "archived": false,
       "createdAt": "2026-12-24T09:00:00.000Z",
-      "updatedAt": "2026-12-24T10:00:00.000Z"
+      "updatedAt": "2026-12-24T10:00:00.000Z",
+      "publicChatId": "820a168e-9e21-4809-95dd-d1a1b09499fe"
     },
     {
       "id": "arjun-conv-02",
@@ -407,7 +436,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-23T07:00:00.000Z",
-      "updatedAt": "2026-12-23T08:00:00.000Z"
+      "updatedAt": "2026-12-23T08:00:00.000Z",
+      "publicChatId": "2214fee6-4a1a-49b8-bd32-22ad79a4f4f8"
     },
     {
       "id": "arjun-conv-03",
@@ -418,7 +448,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-21T05:00:00.000Z",
-      "updatedAt": "2026-12-21T06:00:00.000Z"
+      "updatedAt": "2026-12-21T06:00:00.000Z",
+      "publicChatId": "745ca4a5-5973-4939-b38a-1ad1d3c589f4"
     },
     {
       "id": "arjun-conv-04",
@@ -429,7 +460,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-16T15:00:00.000Z",
-      "updatedAt": "2026-12-16T16:00:00.000Z"
+      "updatedAt": "2026-12-16T16:00:00.000Z",
+      "publicChatId": "28c6145d-5cd2-432f-bda6-4c9bb0d31912"
     },
     {
       "id": "emma-conv-01",
@@ -440,7 +472,8 @@
       "pinned": true,
       "archived": false,
       "createdAt": "2026-12-24T11:00:00.000Z",
-      "updatedAt": "2026-12-24T12:00:00.000Z"
+      "updatedAt": "2026-12-24T12:00:00.000Z",
+      "publicChatId": "daf60f8c-3c4f-4367-8607-2cb5e70921fa"
     },
     {
       "id": "emma-conv-02",
@@ -451,7 +484,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-23T10:00:00.000Z",
-      "updatedAt": "2026-12-23T11:00:00.000Z"
+      "updatedAt": "2026-12-23T11:00:00.000Z",
+      "publicChatId": "cf21f278-f120-4720-9c51-2d9f3974b4e7"
     },
     {
       "id": "emma-conv-03",
@@ -462,7 +496,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-21T17:00:00.000Z",
-      "updatedAt": "2026-12-21T18:00:00.000Z"
+      "updatedAt": "2026-12-21T18:00:00.000Z",
+      "publicChatId": "ba6b37fc-cd29-43ed-b5f3-ff5afc49deaf"
     },
     {
       "id": "emma-conv-04",
@@ -473,7 +508,8 @@
       "pinned": false,
       "archived": false,
       "createdAt": "2026-12-15T14:00:00.000Z",
-      "updatedAt": "2026-12-15T15:00:00.000Z"
+      "updatedAt": "2026-12-15T15:00:00.000Z",
+      "publicChatId": "00975999-cb6f-472a-b754-99909f9b83d1"
     }
   ],
   "messages": [

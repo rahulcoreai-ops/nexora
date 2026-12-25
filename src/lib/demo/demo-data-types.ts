@@ -33,6 +33,7 @@ export interface DemoUser {
 
 export interface DemoConversationRow {
   id: string;
+  publicChatId: string;
   userId: string;
   title: string;
   category: DemoConversationCategory;
